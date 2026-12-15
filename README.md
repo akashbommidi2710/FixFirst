@@ -6,7 +6,7 @@ All of the history is synthetic. Every part number is invented and starts with `
 
 ## Status
 
-Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and how often each part is used on that appliance (0.15). The carry list stops at three parts. Samsung, LG, and Whirlpool panel codes win over the generic catalogue. When the top part is below 0.40, the response sets `low_confidence` and the technician page shows a navy warning. On the latest 20% of the history, FixFirst reaches 80.8% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix.
+Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and how often each part is used on that appliance (0.15). The carry list stops at three parts. Hybrid mode re-ranks that list with a server-side model and keeps this score when the model is unavailable. Samsung, LG, and Whirlpool panel codes win over the generic catalogue. When the top part is below 0.40, the response sets `low_confidence` and the technician page shows a navy warning. On the latest 20% of the history, FixFirst reaches 80.8% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix.
 
 | Piece | Where it stands |
 | --- | --- |
@@ -75,6 +75,7 @@ A predict response has:
 - `similar_jobs_count`
 - `model_family_matched`
 - `low_confidence`, true when the top part's confidence is below 0.40
+- `predictor_mode`, `hybrid` or `deterministic`
 
 A health response has `status` and `jobs_loaded`.
 
@@ -86,6 +87,7 @@ Update this README in the same commit that changes behavior, commands, data, or 
 
 ## Recent changes
 
+- Hybrid ranking is the default. A server-side model re-ranks the retrieval list, and any failure keeps the deterministic carry list.
 - The technician page keeps Sears navy and white, and adds a light and dark toggle. The choice is remembered in the browser.
 - Symptom text now expands more technician shorthand, including fridg, lkg, and nh. Held-out hit@3 stayed 96.0%. hit@1 moved from 80.5% to 80.8%.
 - The technician page uses Sears navy and white.

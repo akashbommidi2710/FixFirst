@@ -26,13 +26,17 @@ class PartPrediction(BaseModel):
 
 
 class PredictResponse(BaseModel):
-    """Carry list plus a plain-language explanation of why those parts were chosen."""
+    """Carry list plus a plain-language explanation of why those parts were chosen.
+
+    ``predictor_mode`` is ``deterministic`` or ``hybrid``.
+    """
 
     parts: list[PartPrediction]
     explanation: str
     similar_jobs_count: int = Field(ge=0)
     model_family_matched: bool
     low_confidence: bool
+    predictor_mode: str
 
 
 class HealthResponse(BaseModel):

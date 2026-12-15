@@ -9,7 +9,9 @@ import pytest
 from eval.backtest import (
     ApplianceBaseline,
     Scores,
+    parse_args,
     parts_used,
+    render_hybrid_comparison,
     render_report,
     score_job,
     split_by_date,
@@ -129,6 +131,26 @@ def test_use_history_file_indexes_only_those_rows(tmp_path: Path) -> None:
         assert predictor.jobs_loaded() == 2
         assert predictor.JOBS_PATH.resolve() == path.resolve()
     assert predictor.JOBS_PATH == before
+
+
+def test_backtest_defaults_to_deterministic_and_limits_hybrid() -> None:
+    """Hybrid stays opt-in, and the cost cap defaults to 100 jobs."""
+    defaults = parse_args([])
+    assert defaults.mode == "deterministic"
+    assert defaults.limit == 100
+    hybrid = parse_args(["--mode", "hybrid", "--limit", "5"])
+    assert hybrid.mode == "hybrid"
+    assert hybrid.limit == 5
+
+
+def test_hybrid_comparison_names_both_scorers() -> None:
+    """The side-by-side table shows deterministic and hybrid on the same jobs."""
+    scores = Scores(n=10, hit1=4, hit3=7, ftf=3)
+    text = render_hybrid_comparison(scores, Scores(n=10, hit1=5, hit3=8, ftf=4), jobs=10)
+    assert "Deterministic" in text
+    assert "Hybrid" in text
+    assert "40.0%" in text
+    assert "50.0%" in text
 
 
 def test_use_history_file_rejects_a_short_read(tmp_path: Path) -> None:
