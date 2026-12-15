@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FixFirst · Parts Predictor</title>
+  <style>
+    :root {
+      --bg: #0b1017;
+      --panel: #141c28;
+      --ink: #f5f8fc;
+      --ink-soft: #d7e0ec;
+      --line: #3d516b;
+      --line-strong: #31445c;
+      --amber: #ffc14d;
+      --amber-ink: #1a1203;
+      --field: #0c121b;
+      --danger: #ffb4a8;
+      --note-bg: #2c2414;
+      --note-ink: #ffe6b0;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      font-size: clamp(18px, 1.15vw, 22px);
+      color-scheme: dark;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.4;
+      border-top: 6px solid var(--amber);
+    }
+
+    .skip {
+      position: absolute;
+      left: -999px;
+      top: 0;
+      background: var(--amber);
+      color: var(--amber-ink);
+      font-weight: 800;
+      padding: 0.5rem 0.8rem;
+      z-index: 2;
+    }
+
+    .skip:focus {
+      left: 1rem;
+      top: 1rem;
+    }
+
+    .wrap {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem 0.85rem;
+    }
+
+    .lockup {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      margin-bottom: 0.7rem;
+    }
+
+    .mark {
+      display: grid;
+      place-items: center;
+      width: 3.1rem;
+      height: 3.1rem;
+      flex: 0 0 auto;
+      border-radius: 0.7rem;
+      background: var(--amber);
+      color: var(--amber-ink);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.85rem;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .tagline {
+      margin: 0.3rem 0 0;
+      color: var(--ink-soft);
+      font-size: 1.08rem;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 1.1rem;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 2px solid var(--line-strong);
+      border-radius: 16px;
+      padding: 0.85rem 1rem 0.9rem;
+    }
+
+    .section-title {
+      margin: 0 0 0.6rem;
+      font-size: 1.05rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.6rem 0.85rem;
+    }
+
+    .field { margin: 0; }
+
+    .span-2 { grid-column: 1 / -1; }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    .opt {
+      font-weight: 600;
+      color: var(--ink-soft);
+    }
+
+    input,
+    select,
+    textarea,
+    button {
+      font: inherit;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      background: var(--field);
+      color: var(--ink);
+      border: 2px solid var(--line);
+      border-radius: 10px;
+      padding: 0.62rem 0.75rem;
+    }
+
+    select {
+      appearance: none;
+      background-color: var(--field);
+      background-image:
+        linear-gradient(45deg, transparent 50%, var(--amber) 50%),
+        linear-gradient(135deg, var(--amber) 50%, transparent 50%);
+      background-position:
+        calc(100% - 1.2rem) 55%,
+        calc(100% - 0.75rem) 55%;
+      background-size: 0.45rem 0.45rem, 0.45rem 0.45rem;
+      background-repeat: no-repeat;
+      padding-right: 2.4rem;
+    }
+
+    option {
+      background: var(--panel);
+      color: var(--ink);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 4.6rem;
+    }
+
+    ::placeholder {
+      color: #b9c6d6;
+      opacity: 1;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    .skip:focus {
+      outline: 3px solid var(--amber);
+      outline-offset: 2px;
+    }
+
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+      border-color: var(--amber);
+    }
+
+    .primary {
+      width: 100%;
+      margin-top: 0.7rem;
+      background: var(--amber);
+      color: var(--amber-ink);
+      border: 2px solid #ffe1a0;
+      border-radius: 12px;
+      font-weight: 800;
+      padding: 0.68rem 1rem;
+      cursor: pointer;
+    }
+
+    .primary:hover { background: #ffcf70; }
+
+    .primary:disabled {
+      cursor: wait;
+      opacity: 0.8;
+    }
+
+    .examples {
+      margin-top: 0.75rem;
+      padding-top: 0.65rem;
+      border-top: 2px solid var(--line-strong);
+    }
+
+    .examples-label {
+      margin: 0 0 0.4rem;
+      font-weight: 800;
+    }
+
+    .example-list {
+      display: grid;
+      gap: 0.4rem;
+    }
+
+    .example {
+      text-align: left;
+      background: transparent;
+      color: var(--ink);
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      padding: 0.42rem 0.7rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.05rem;
+      cursor: pointer;
+    }
+
+    .example:hover,
+    .example[aria-pressed="true"] {
+      border-color: var(--amber);
+      background: #2a210f;
+    }
+
+    .ex-title { font-weight: 800; }
+
+    .ex-detail { color: var(--ink-soft); }
+
+    .carry-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .carry-title {
+      margin: 0;
+      font-size: 1.55rem;
+      letter-spacing: 0.06em;
+      font-weight: 800;
+    }
+
+    .carry-count {
+      margin: 0;
+      color: var(--ink-soft);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status-title {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+    }
+
+    .status-copy {
+      margin: 0.4rem 0 0;
+      color: var(--ink-soft);
+      max-width: 40rem;
+    }
+
+    .status-error .status-title { color: var(--danger); }
+
+    .status-loading .status-title,
+    .status-ready .status-title { color: var(--amber); }
+
+    .spinner {
+      width: 1.5rem;
+      height: 1.5rem;
+      border: 3px solid var(--line);
+      border-top-color: var(--amber);
+      border-radius: 50%;
+      margin-bottom: 0.75rem;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .parts {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .part {
+      background: #101820;
+      border: 2px solid var(--line-strong);
+      border-radius: 14px;
+      padding: 0.6rem 0.75rem 0.65rem;
+    }
+
+    .part-top {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .rank {
+      width: 2.35rem;
+      height: 2.35rem;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: #243246;
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    .part:first-child .rank {
+      background: var(--amber);
+      color: var(--amber-ink);
+    }
+
+    .part-name {
+      margin: 0;
+      font-size: 1.22rem;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    .part-number {
+      margin: 0.12rem 0 0;
+      font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
+      color: var(--amber);
+      letter-spacing: 0.02em;
+      overflow-wrap: anywhere;
+    }
+
+    .pct {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--amber);
+      white-space: nowrap;
+    }
+
+    .meter {
+      margin-top: 0.45rem;
+      height: 0.8rem;
+      background: #243246;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, #e39a1a, #ffe09a);
+      border-radius: inherit;
+    }
+
+    .reason,
+    .empty-parts,
+    .explanation {
+      margin: 0.45rem 0 0;
+      color: var(--ink);
+    }
+
+    .empty-parts { margin-top: 0; }
+
+    .why {
+      margin-top: 0.7rem;
+      padding-top: 0.65rem;
+      border-top: 2px solid var(--line-strong);
+    }
+
+    .explanation {
+      margin: 0;
+      font-size: 1.12rem;
+    }
+
+    .jobs {
+      margin: 0.45rem 0 0;
+      font-size: 1.12rem;
+      font-weight: 800;
+    }
+
+    .family-note {
+      margin: 0.6rem 0 0;
+      padding: 0.65rem 0.8rem;
+      background: var(--note-bg);
+      border: 2px solid var(--amber);
+      border-radius: 10px;
+      color: var(--note-ink);
+    }
+
+    .noscript {
+      margin: 0 0 1rem;
+      padding: 0.8rem 1rem;
+      background: #3c1e1c;
+      border: 2px solid var(--danger);
+      border-radius: 12px;
+      color: #ffd8d2;
+      font-weight: 700;
+    }
+
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .span-2 { grid-column: auto; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .spinner { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#job-form">Skip to job details</a>
+  <div class="wrap">
+    <header class="lockup">
+      <span class="mark" aria-hidden="true">FF</span>
+      <div>
+        <h1>FixFirst · Parts Predictor</h1>
+        <p class="tagline">Which parts to carry before the truck rolls.</p>
+      </div>
+    </header>
+
+    <noscript>
+      <p class="noscript">JavaScript is off, so the predictor cannot be called. Turn it on and reload this page.</p>
+    </noscript>
+
+    <main>
+      <section class="panel" aria-labelledby="job-heading">
+        <h2 id="job-heading" class="section-title">Job details</h2>
+        <form id="job-form" action="#" method="post" novalidate>
+          <div class="grid-2">
+            <div class="field">
+              <label for="brand">Brand</label>
+              <select id="brand" name="brand">
+                <option value="">Select brand</option>
+                <option>Kenmore</option>
+                <option>Whirlpool</option>
+                <option>LG</option>
+                <option>Samsung</option>
+                <option>GE</option>
+                <option>Frigidaire</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="appliance">Appliance</label>
+              <select id="appliance" name="appliance">
+                <option value="">Select appliance</option>
+                <option value="refrigerator">Refrigerator</option>
+                <option value="washer">Washer</option>
+                <option value="dryer">Dryer</option>
+                <option value="dishwasher">Dishwasher</option>
+                <option value="range">Range</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="model-number">Model number</label>
+              <input id="model-number" name="model_number" type="text" autocomplete="off" spellcheck="false" placeholder="KM-RF-2041">
+            </div>
+            <div class="field">
+              <label for="error-code">Error code <span class="opt">(optional)</span></label>
+              <input id="error-code" name="error_code" type="text" autocomplete="off" spellcheck="false" placeholder="ER-FF">
+            </div>
+            <div class="field span-2">
+              <label for="symptom">Symptom</label>
+              <textarea id="symptom" name="symptom" spellcheck="false" placeholder="What is the unit doing?"></textarea>
+            </div>
+          </div>
+          <button id="predict-btn" class="primary" type="submit">Predict parts</button>
+        </form>
+
+        <div class="examples">
+          <p id="examples-label" class="examples-label">Try an example</p>
+          <div id="example-buttons" class="example-list" role="group" aria-labelledby="examples-label"></div>
+        </div>
+      </section>
+
+      <section class="panel" id="results-panel" aria-labelledby="carry-heading">
+        <div class="carry-head">
+          <h2 id="carry-heading" class="carry-title">CARRY LIST</h2>
+          <p id="carry-count" class="carry-count"></p>
+        </div>
+        <div id="results-body" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var EXAMPLES = [
+        {
+          brand: "Kenmore",
+          appliance: "refrigerator",
+          model_number: "KM-RF-2041",
+          error_code: "ER-FF",
+          symptom: "fridge warm freezer fine",
+          title: "Kenmore refrigerator",
+          detail: "ER-FF · fridge warm, freezer fine"
+        },
+        {
+          brand: "Whirlpool",
+          appliance: "washer",
+          model_number: "WP-WA-1180",
+          error_code: "",
+          symptom: "wont drain water stays in drum",
+          title: "Whirlpool washer",
+          detail: "No error code · water stays in the drum"
+        },
+        {
+          brand: "GE",
+          appliance: "range",
+          model_number: "GE-RG-3302",
+          error_code: "",
+          symptom: "oven wont heat smell gas",
+          title: "GE range",
+          detail: "No error code · oven will not heat, gas smell"
+        }
+      ];
+
+      var form = document.getElementById("job-form");
+      var resultsBody = document.getElementById("results-body");
+      var resultsPanel = document.getElementById("results-panel");
+      var predictBtn = document.getElementById("predict-btn");
+      var exampleRoot = document.getElementById("example-buttons");
+      var carryCount = document.getElementById("carry-count");
+      var fields = {
+        brand: document.getElementById("brand"),
+        appliance: document.getElementById("appliance"),
+        model_number: document.getElementById("model-number"),
+        error_code: document.getElementById("error-code"),
+        symptom: document.getElementById("symptom")
+      };
+
+      var requestSeq = 0;
+      var controller = null;
+      var busy = false;
+      var hasResult = false;
+      var applyingExample = false;
+      var exampleButtons = [];
+
+      function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text != null) node.textContent = text;
+        return node;
+      }
+
+      function percentFromConfidence(value) {
+        var n = Number(value);
+        if (!isFinite(n)) return 0;
+        var scaled = n <= 1 ? n * 100 : n;
+        return Math.max(0, Math.min(100, Math.round(scaled)));
+      }
+
+      function jobsSentence(count) {
+        var n = Number(count);
+        if (!isFinite(n)) return "";
+        var rounded = Math.max(0, Math.round(n));
+        if (rounded === 1) return "Based on 1 similar past job";
+        return "Based on " + rounded + " similar past jobs";
+      }
+
+      function setBusy(isBusy) {
+        busy = isBusy;
+        predictBtn.disabled = isBusy;
+        predictBtn.textContent = isBusy ? "Predicting…" : "Predict parts";
+        resultsPanel.setAttribute("aria-busy", isBusy ? "true" : "false");
+      }
+
+      function setPressed(active) {
+        exampleButtons.forEach(function (btn) {
+          btn.setAttribute("aria-pressed", btn === active ? "true" : "false");
+        });
+      }
+
+      function setCount(text) {
+        carryCount.textContent = text || "";
+      }
+
+      function showStatus(kind, title, message) {
+        hasResult = false;
+        setCount("");
+        resultsBody.replaceChildren();
+        var box = el("div", "status status-" + kind);
+        if (kind === "error") box.setAttribute("role", "alert");
+        if (kind === "loading") box.appendChild(el("div", "spinner"));
+        box.appendChild(el("p", "status-title", title));
+        box.appendChild(el("p", "status-copy", message));
+        resultsBody.appendChild(box);
+      }
+
+      function renderResult(data) {
+        var parts = data.parts;
+        hasResult = true;
+        setCount(parts.length === 1 ? "1 part" : parts.length + " parts");
+        resultsBody.replaceChildren();
+
+        if (!parts.length) {
+          resultsBody.appendChild(el("p", "empty-parts", "No parts came back for this job."));
+        } else {
+          var list = el("ol", "parts");
+          parts.forEach(function (part, index) {
+            var itemData = part && typeof part === "object" ? part : {};
+            var name = itemData.part_name || "Unnamed part";
+            var pct = percentFromConfidence(itemData.confidence);
+            var item = el("li", "part");
+            var top = el("div", "part-top");
+            var id = el("div", "part-id");
+            var meter = el("div", "meter");
+            var fill = el("span", "meter-fill");
+
+            top.appendChild(el("span", "rank", String(index + 1)));
+            id.appendChild(el("p", "part-name", name));
+            var number = el("p", "part-number", itemData.part_number || "");
+            number.translate = false;
+            id.appendChild(number);
+            top.appendChild(id);
+            top.appendChild(el("p", "pct", pct + "%"));
+            item.appendChild(top);
+
+            meter.setAttribute("role", "meter");
+            meter.setAttribute("aria-valuemin", "0");
+            meter.setAttribute("aria-valuemax", "100");
+            meter.setAttribute("aria-valuenow", String(pct));
+            meter.setAttribute("aria-label", name + " confidence");
+            fill.style.width = pct + "%";
+            meter.appendChild(fill);
+            item.appendChild(meter);
+            item.appendChild(el("p", "reason", itemData.reason || ""));
+            list.appendChild(item);
+          });
+          resultsBody.appendChild(list);
+        }
+
+        var why = el("div", "why");
+        var explanation = typeof data.explanation === "string" ? data.explanation.trim() : "";
+        if (explanation) why.appendChild(el("p", "explanation", explanation));
+        var jobs = jobsSentence(data.similar_jobs_count);
+        if (jobs) why.appendChild(el("p", "jobs", jobs));
+        if (explanation || jobs) resultsBody.appendChild(why);
+
+        if (data.model_family_matched === false) {
+          resultsBody.appendChild(el(
+            "p",
+            "family-note",
+            "Model family not in history, using appliance-level data"
+          ));
+        }
+      }
+
+      function readPayload() {
+        var errorCode = fields.error_code.value.trim();
+        return {
+          brand: fields.brand.value,
+          appliance: fields.appliance.value,
+          model_number: fields.model_number.value.trim(),
+          symptom: fields.symptom.value.trim(),
+          error_code: errorCode ? errorCode : null
+        };
+      }
+
+      function validate(payload) {
+        if (!payload.brand) return "Choose a brand.";
+        if (!payload.appliance) return "Choose an appliance.";
+        if (!payload.model_number) return "Enter the model number.";
+        if (payload.symptom.length < 3) return "Enter a symptom of at least 3 characters.";
+        return "";
+      }
+
+      function httpMessage(status, body) {
+        if (body && typeof body.detail === "string" && body.detail.trim()) {
+          return body.detail.trim();
+        }
+        if (body && Array.isArray(body.detail) && body.detail.length) {
+          var first = body.detail[0];
+          if (first && typeof first.msg === "string") {
+            return "The predictor rejected this job. " + first.msg;
+          }
+        }
+        if (status >= 500) return "The predictor hit a problem on the server. Try again in a moment.";
+        return "The predictor could not score this job. Check the details and try again.";
+      }
+
+      async function onSubmit(event) {
+        event.preventDefault();
+        var payload = readPayload();
+        var problem = validate(payload);
+        if (problem) {
+          if (busy) {
+            requestSeq += 1;
+            if (controller) controller.abort();
+            setBusy(false);
+          }
+          showStatus("warn", "Check the job details", problem);
+          return;
+        }
+
+        var seq = ++requestSeq;
+        if (controller) controller.abort();
+        controller = new AbortController();
+        setBusy(true);
+        showStatus("loading", "Predicting parts…", "Matching this job to similar past repairs.");
+
+        try {
+          var response = await fetch("/predict", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json"
+            },
+            body: JSON.stringify(payload),
+            signal: controller.signal
+          });
+          if (seq !== requestSeq) return;
+
+          var body = null;
+          try {
+            body = await response.json();
+          } catch (parseError) {
+            body = null;
+          }
+          if (seq !== requestSeq) return;
+
+          if (!response.ok) {
+            showStatus("error", "Could not build a carry list", httpMessage(response.status, body));
+            return;
+          }
+          if (!body || !Array.isArray(body.parts)) {
+            showStatus(
+              "error",
+              "Unexpected response",
+              "The predictor answered, but the carry list was missing. Try again."
+            );
+            return;
+          }
+          renderResult(body);
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+          if (seq !== requestSeq) return;
+          showStatus(
+            "error",
+            "Predictor unavailable",
+            "Can't reach the predictor. Check that the API is running, then try again."
+          );
+        } finally {
+          if (seq === requestSeq) setBusy(false);
+        }
+      }
+
+      function applyExample(example, button) {
+        applyingExample = true;
+        fields.brand.value = example.brand;
+        fields.appliance.value = example.appliance;
+        fields.model_number.value = example.model_number;
+        fields.error_code.value = example.error_code;
+        fields.symptom.value = example.symptom;
+        applyingExample = false;
+        setPressed(button);
+        if (busy) {
+          requestSeq += 1;
+          if (controller) controller.abort();
+          setBusy(false);
+        }
+        showStatus("ready", "Example loaded", "Press Predict parts to build the carry list.");
+      }
+
+      function onFormInput() {
+        if (applyingExample) return;
+        setPressed(null);
+        if (!hasResult && !busy) return;
+        if (busy) {
+          requestSeq += 1;
+          if (controller) controller.abort();
+          setBusy(false);
+        }
+        showStatus(
+          "ready",
+          "Job details changed",
+          "Press Predict parts to refresh the carry list."
+        );
+      }
+
+      EXAMPLES.forEach(function (example) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "example";
+        button.setAttribute("aria-pressed", "false");
+        button.appendChild(el("span", "ex-title", example.title));
+        button.appendChild(el("span", "ex-detail", example.detail));
+        button.addEventListener("click", function () {
+          applyExample(example, button);
+        });
+        exampleRoot.appendChild(button);
+        exampleButtons.push(button);
+      });
+
+      form.addEventListener("submit", onSubmit);
+      form.addEventListener("input", onFormInput);
+      showStatus(
+        "idle",
+        "Waiting for a job",
+        "Enter the brand, appliance, model, and symptom — or try an example — then press Predict parts."
+      );
+    })();
+  </script>
+</body>
+</html>

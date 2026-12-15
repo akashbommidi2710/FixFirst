@@ -6,23 +6,29 @@ All of the history is synthetic. Every part number is invented and starts with `
 
 ## Status
 
-The catalogue, the job history, and the predict contract are in the tree. Scoring is the next piece. `fixfirst.predictor.predict` raises `NotImplementedError` until that lands. The HTTP service, the test suite, and the backtest are later commits.
+The catalogue, the job history, the predict contract, and scoring are in the tree. Scoring mixes the error code (0.40), similar past jobs (0.45), and how often each part is used on that appliance (0.15). The carry list stops at three parts. On the latest 20% of the history, FixFirst reaches 80.5% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix.
 
 | Piece | Where it stands |
 | --- | --- |
 | Fault catalogue | 30 faults and 40 `MOCK-` parts in `fixfirst/catalog.py` |
 | Job history | 2,000 closed jobs in `data/jobs.csv` |
 | Predict contract | Frozen models in `fixfirst/schemas.py` |
-| Scoring | Stub in `fixfirst/predictor.py` |
-| HTTP service, tests, backtest | Later commits |
+| Scoring | Live in `fixfirst/predictor.py` |
+| HTTP service | `fixfirst/api.py`, technician page in `ui/index.html` |
+| Tests and backtest | `tests/` and `eval/backtest.py` |
 
 ## Layout
 
 - `fixfirst/catalog.py` holds the faults, parts, and error codes.
 - `fixfirst/schemas.py` holds the frozen request and response models.
-- `fixfirst/predictor.py` is the scoring entry point.
+- `fixfirst/predictor.py` scores the carry list.
+- `fixfirst/text.py` normalises symptom text before matching.
+- `fixfirst/api.py` serves `/predict`, `/health`, and the technician page.
+- `ui/index.html` is the technician page.
 - `data/generate_mock.py` writes the job history.
 - `data/jobs.csv` is the committed history of 2,000 jobs.
+- `tests/` covers scoring, text, the HTTP service, and the backtest.
+- `eval/backtest.py` scores FixFirst against a most-common-parts baseline.
 - `requirements.txt` lists FastAPI, Uvicorn, Pydantic v2, scikit-learn, pytest, and httpx.
 
 ## Setup
@@ -32,7 +38,12 @@ Use Python 3.11 or newer, from the repo root:
 ```bash
 pip install -r requirements.txt
 python data/generate_mock.py
+uvicorn fixfirst.api:app --reload
+pytest -q
+python eval/backtest.py
 ```
+
+The service listens on http://localhost:8000.
 
 The generator uses random seed 42. The same seed and the same calendar day reproduce `data/jobs.csv`. The committed file matches 15 December 2026. Running the script on a later day rewrites the date column and leaves the other columns unchanged.
 
@@ -44,7 +55,7 @@ The history uses Kenmore, Whirlpool, LG, Samsung, GE, and Frigidaire. A model nu
 
 About 40% of jobs leave the error code blank. About 70% were fixed on the first visit. Symptom text includes shorthand and small typos, so later matching has to tolerate a messy complaint.
 
-Three parts carry an extra safety flag for when scoring starts writing notes:
+Three parts carry an extra safety note on the reason:
 
 - `MOCK-RF-1011` Compressor is a sealed-system part. Its reason must include "Requires EPA 608-certified technician".
 - `MOCK-DR-2220` Gas valve coil kit, `MOCK-RG-3001` Oven igniter, and `MOCK-RG-3030` Surface burner igniter are gas parts. Their reasons must include "Gas safety check required on arrival".
@@ -64,7 +75,7 @@ A predict response has:
 
 A health response has `status` and `jobs_loaded`.
 
-When scoring is filled in, confidences are sorted from high to low, ties break on part number, and the carry list stops at three parts. A reason cites a matched error code or a count of similar past jobs. If the model family is unknown, the explanation says the result fell back to appliance-level data. The wording stays in plain English.
+Confidences are sorted from high to low, ties break on part number, and the carry list stops at three parts. A reason cites a matched error code or a count of similar past jobs. If the model family is unknown, the explanation says the result fell back to appliance-level data. The wording stays in plain English.
 
 ## Keeping this file current
 
@@ -72,6 +83,7 @@ Update this README in the same commit that changes behavior, commands, data, or 
 
 ## Recent changes
 
+- Scoring, the HTTP service, tests, and the backtest are in the tree. The predict contract is unchanged. On 400 held-out jobs, FixFirst hit@1 is 80.5%, hit@3 is 96.0%, and simulated first-time-fix is 94.5%.
 - README now describes the current tree, and later commits keep it up to date.
 - Catalogue, 2,000-job history, and the frozen predict contract. Scoring is still a stub.
 - Foundation: project rules, dependencies, and agent instructions.
