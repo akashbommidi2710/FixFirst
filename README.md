@@ -6,7 +6,7 @@ All of the history is synthetic. Every part number is invented and starts with `
 
 ## Status
 
-Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and how often each part is used on that appliance (0.15). The carry list stops at three parts. Samsung, LG, and Whirlpool panel codes win over the generic catalogue. When the top part is below 0.40, the response sets `low_confidence` and the technician page shows an amber warning. On the latest 20% of the history, FixFirst reaches 80.5% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix.
+Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and how often each part is used on that appliance (0.15). The carry list stops at three parts. Samsung, LG, and Whirlpool panel codes win over the generic catalogue. When the top part is below 0.40, the response sets `low_confidence` and the technician page shows a navy warning. On the latest 20% of the history, FixFirst reaches 80.5% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix.
 
 | Piece | Where it stands |
 | --- | --- |
@@ -14,7 +14,7 @@ Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and h
 | Job history | 2,000 closed jobs in `data/jobs.csv` |
 | Predict contract | `fixfirst/schemas.py`, including `low_confidence` |
 | Scoring | Live in `fixfirst/predictor.py`, brand codes preferred |
-| HTTP service | `fixfirst/api.py`, amber warning on `ui/index.html` |
+| HTTP service | `fixfirst/api.py`, navy and white technician page |
 | Tests and backtest | `tests/` and `eval/backtest.py` |
 
 ## Layout
@@ -78,7 +78,7 @@ A predict response has:
 
 A health response has `status` and `jobs_loaded`.
 
-Confidences are sorted from high to low, ties break on part number, and the carry list stops at three parts. A reason cites a matched error code or a count of similar past jobs. If the model family is unknown, the explanation says the result fell back to appliance-level data. When the top confidence is below 0.40, `low_confidence` is true, the explanation asks the dispatcher to call the customer before the truck rolls, and the technician page shows an amber warning. The wording stays in plain English.
+Confidences are sorted from high to low, ties break on part number, and the carry list stops at three parts. A reason cites a matched error code or a count of similar past jobs. If the model family is unknown, the explanation says the result fell back to appliance-level data. When the top confidence is below 0.40, `low_confidence` is true, the explanation asks the dispatcher to call the customer before the truck rolls, and the technician page shows a navy warning. The page itself is Sears navy and white. The wording stays in plain English.
 
 ## Keeping this file current
 
@@ -86,6 +86,7 @@ Update this README in the same commit that changes behavior, commands, data, or 
 
 ## Recent changes
 
+- The technician page uses Sears navy and white.
 - README status now describes brand-specific codes and the low-confidence warning together.
 - Predictions now include `low_confidence`. It is true when the top part is below 0.40, and the technician page shows an amber warning.
 - Samsung, LG, and Whirlpool have their own error codes, and other codes still use the generic catalogue. The predict contract is unchanged. Held-out hit@3 stayed 96.0%.

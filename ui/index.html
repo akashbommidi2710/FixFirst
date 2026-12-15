@@ -6,25 +6,28 @@
   <title>FixFirst · Parts Predictor</title>
   <style>
     :root {
-      --bg: #0b1017;
-      --panel: #141c28;
-      --ink: #f5f8fc;
-      --ink-soft: #d7e0ec;
-      --line: #3d516b;
-      --line-strong: #31445c;
-      --amber: #ffc14d;
-      --amber-ink: #1a1203;
-      --field: #0c121b;
-      --danger: #ffb4a8;
-      --note-bg: #2c2414;
-      --note-ink: #ffe6b0;
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --ink: #10203f;
+      --ink-soft: #4a5d7a;
+      --line: #c5d0e0;
+      --line-strong: #d9e2ee;
+      --navy: #00205b;
+      --on-navy: #ffffff;
+      --field: #ffffff;
+      --danger: #8c1d18;
+      --note-bg: #e8eef8;
+      --note-ink: #00205b;
+      --part: #f7f9fc;
+      --chip: #e6eef8;
+      --banner-sub: #d6e2f5;
     }
 
     * { box-sizing: border-box; }
 
     html {
-      font-size: clamp(18px, 1.15vw, 22px);
-      color-scheme: dark;
+      font-size: 16px;
+      color-scheme: light;
     }
 
     body {
@@ -33,16 +36,15 @@
       background: var(--bg);
       color: var(--ink);
       font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-      line-height: 1.4;
-      border-top: 6px solid var(--amber);
+      line-height: 1.45;
     }
 
     .skip {
       position: absolute;
       left: -999px;
       top: 0;
-      background: var(--amber);
-      color: var(--amber-ink);
+      background: var(--navy);
+      color: var(--on-navy);
       font-weight: 800;
       padding: 0.5rem 0.8rem;
       z-index: 2;
@@ -59,11 +61,29 @@
       padding: 0.75rem 1.25rem 0.85rem;
     }
 
+    .banner {
+      background: var(--navy);
+      color: var(--on-navy);
+      margin-bottom: 1rem;
+    }
+
+    .banner-inner {
+      padding-top: 0.85rem;
+      padding-bottom: 0.85rem;
+    }
+
+    .banner .tagline { color: var(--banner-sub); }
+
+    .banner .mark {
+      background: var(--on-navy);
+      color: var(--navy);
+    }
+
     .lockup {
       display: flex;
       align-items: center;
       gap: 0.85rem;
-      margin-bottom: 0.7rem;
+      margin: 0;
     }
 
     .mark {
@@ -73,15 +93,15 @@
       height: 3.1rem;
       flex: 0 0 auto;
       border-radius: 0.7rem;
-      background: var(--amber);
-      color: var(--amber-ink);
+      background: var(--navy);
+      color: var(--on-navy);
       font-weight: 800;
       letter-spacing: -0.04em;
     }
 
     h1 {
       margin: 0;
-      font-size: 1.85rem;
+      font-size: 1.45rem;
       line-height: 1.1;
       letter-spacing: -0.02em;
     }
@@ -89,7 +109,7 @@
     .tagline {
       margin: 0.3rem 0 0;
       color: var(--ink-soft);
-      font-size: 1.08rem;
+      font-size: 0.95rem;
     }
 
     main {
@@ -111,7 +131,7 @@
       font-size: 1.05rem;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--amber);
+      color: var(--navy);
     }
 
     .grid-2 {
@@ -157,8 +177,8 @@
       appearance: none;
       background-color: var(--field);
       background-image:
-        linear-gradient(45deg, transparent 50%, var(--amber) 50%),
-        linear-gradient(135deg, var(--amber) 50%, transparent 50%);
+        linear-gradient(45deg, transparent 50%, var(--navy) 50%),
+        linear-gradient(135deg, var(--navy) 50%, transparent 50%);
       background-position:
         calc(100% - 1.2rem) 55%,
         calc(100% - 0.75rem) 55%;
@@ -178,7 +198,7 @@
     }
 
     ::placeholder {
-      color: #b9c6d6;
+      color: #6d7f99;
       opacity: 1;
     }
 
@@ -187,29 +207,29 @@
     select:focus-visible,
     textarea:focus-visible,
     .skip:focus {
-      outline: 3px solid var(--amber);
+      outline: 3px solid var(--navy);
       outline-offset: 2px;
     }
 
     input:focus-visible,
     select:focus-visible,
     textarea:focus-visible {
-      border-color: var(--amber);
+      border-color: var(--navy);
     }
 
     .primary {
       width: 100%;
       margin-top: 0.7rem;
-      background: var(--amber);
-      color: var(--amber-ink);
-      border: 2px solid #ffe1a0;
+      background: var(--navy);
+      color: var(--on-navy);
+      border: 2px solid var(--navy);
       border-radius: 12px;
       font-weight: 800;
       padding: 0.68rem 1rem;
       cursor: pointer;
     }
 
-    .primary:hover { background: #ffcf70; }
+    .primary:hover { background: #003080; }
 
     .primary:disabled {
       cursor: wait;
@@ -247,8 +267,8 @@
 
     .example:hover,
     .example[aria-pressed="true"] {
-      border-color: var(--amber);
-      background: #2a210f;
+      border-color: var(--navy);
+      background: var(--note-bg);
     }
 
     .ex-title { font-weight: 800; }
@@ -265,7 +285,7 @@
 
     .carry-title {
       margin: 0;
-      font-size: 1.55rem;
+      font-size: 1.2rem;
       letter-spacing: 0.06em;
       font-weight: 800;
     }
@@ -279,7 +299,7 @@
 
     .status-title {
       margin: 0;
-      font-size: 1.35rem;
+      font-size: 1.1rem;
       font-weight: 800;
     }
 
@@ -292,13 +312,13 @@
     .status-error .status-title { color: var(--danger); }
 
     .status-loading .status-title,
-    .status-ready .status-title { color: var(--amber); }
+    .status-ready .status-title { color: var(--navy); }
 
     .spinner {
       width: 1.5rem;
       height: 1.5rem;
       border: 3px solid var(--line);
-      border-top-color: var(--amber);
+      border-top-color: var(--navy);
       border-radius: 50%;
       margin-bottom: 0.75rem;
       animation: spin 0.8s linear infinite;
@@ -316,7 +336,7 @@
     }
 
     .part {
-      background: #101820;
+      background: var(--part);
       border: 2px solid var(--line-strong);
       border-radius: 14px;
       padding: 0.6rem 0.75rem 0.65rem;
@@ -335,19 +355,19 @@
       border-radius: 999px;
       display: grid;
       place-items: center;
-      background: #243246;
+      background: var(--chip);
       color: var(--ink);
       font-weight: 800;
     }
 
     .part:first-child .rank {
-      background: var(--amber);
-      color: var(--amber-ink);
+      background: var(--navy);
+      color: var(--on-navy);
     }
 
     .part-name {
       margin: 0;
-      font-size: 1.22rem;
+      font-size: 1.05rem;
       font-weight: 800;
       overflow-wrap: anywhere;
     }
@@ -355,24 +375,24 @@
     .part-number {
       margin: 0.12rem 0 0;
       font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
-      color: var(--amber);
+      color: var(--navy);
       letter-spacing: 0.02em;
       overflow-wrap: anywhere;
     }
 
     .pct {
       margin: 0;
-      font-size: 1.45rem;
+      font-size: 1.15rem;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
-      color: var(--amber);
+      color: var(--navy);
       white-space: nowrap;
     }
 
     .meter {
       margin-top: 0.45rem;
       height: 0.8rem;
-      background: #243246;
+      background: var(--chip);
       border-radius: 999px;
       overflow: hidden;
     }
@@ -380,7 +400,7 @@
     .meter-fill {
       display: block;
       height: 100%;
-      background: linear-gradient(90deg, #e39a1a, #ffe09a);
+      background: var(--navy);
       border-radius: inherit;
     }
 
@@ -401,12 +421,12 @@
 
     .explanation {
       margin: 0;
-      font-size: 1.12rem;
+      font-size: 1rem;
     }
 
     .jobs {
       margin: 0.45rem 0 0;
-      font-size: 1.12rem;
+      font-size: 1rem;
       font-weight: 800;
     }
 
@@ -414,7 +434,7 @@
       margin: 0.6rem 0 0;
       padding: 0.65rem 0.8rem;
       background: var(--note-bg);
-      border: 2px solid var(--amber);
+      border: 2px solid var(--navy);
       border-radius: 10px;
       color: var(--note-ink);
     }
@@ -423,8 +443,8 @@
       display: inline-block;
       margin: 0 0 0.75rem;
       padding: 0.45rem 0.8rem;
-      background: var(--amber);
-      color: var(--amber-ink);
+      background: var(--navy);
+      color: var(--on-navy);
       font-weight: 800;
       border-radius: 999px;
     }
@@ -432,10 +452,10 @@
     .noscript {
       margin: 0 0 1rem;
       padding: 0.8rem 1rem;
-      background: #3c1e1c;
+      background: #fdecea;
       border: 2px solid var(--danger);
       border-radius: 12px;
-      color: #ffd8d2;
+      color: var(--danger);
       font-weight: 700;
     }
 
@@ -455,15 +475,18 @@
 </head>
 <body>
   <a class="skip" href="#job-form">Skip to job details</a>
-  <div class="wrap">
-    <header class="lockup">
-      <span class="mark" aria-hidden="true">FF</span>
-      <div>
-        <h1>FixFirst · Parts Predictor</h1>
-        <p class="tagline">Which parts to carry before the truck rolls.</p>
+  <header class="banner">
+    <div class="wrap banner-inner">
+      <div class="lockup">
+        <span class="mark" aria-hidden="true">FF</span>
+        <div>
+          <h1>FixFirst</h1>
+          <p class="tagline">Which parts to carry before the truck rolls.</p>
+        </div>
       </div>
-    </header>
-
+    </div>
+  </header>
+  <div class="wrap">
     <noscript>
       <p class="noscript">JavaScript is off, so the predictor cannot be called. Turn it on and reload this page.</p>
     </noscript>
