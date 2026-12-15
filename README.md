@@ -6,7 +6,7 @@ All of the history is synthetic. Every part number is invented and starts with `
 
 ## Status
 
-Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and how often each part is used on that appliance (0.15). The carry list stops at three parts. Hybrid mode asks a server-side model to choose from the full appliance catalogue and keeps this score when the model is unavailable. Samsung, LG, and Whirlpool panel codes win over the generic catalogue. When the top part is below 0.40, the response sets `low_confidence` and the technician page shows that note on a `#005B99` badge. On the latest 20% of the history, FixFirst reaches 80.8% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix.
+The default is hybrid. The model sees every catalogue part for that appliance and chooses at most three, using the symptom, brand, appliance, and error code. It is not shown past jobs. If the call fails, the response keeps the deterministic list and says the re-ranker was unavailable. That fallback mixes the error code (0.40), similar past jobs (0.45), and how often each part is used (0.15). Samsung, LG, and Whirlpool panel codes win over the generic catalogue on that path. When the top part is below 0.40, `low_confidence` is true and the page shows the note on a `#005B99` badge. The published backtest is the deterministic scorer: 80.8% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix on the latest 20% of the history.
 
 | Piece | Where it stands |
 | --- | --- |
@@ -20,7 +20,7 @@ Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and h
 ## Layout
 
 - `fixfirst/catalog.py` holds the faults, parts, and error codes.
-- `fixfirst/schemas.py` holds the request and response models, including `low_confidence`.
+- `fixfirst/schemas.py` holds the request and response models, including `low_confidence` and `predictor_mode`.
 - `fixfirst/predictor.py` scores the carry list and, in hybrid mode, asks the model to choose.
 - `fixfirst/llm_ranker.py` is the only place that calls the model.
 - `fixfirst/text.py` normalises symptom text before matching.
@@ -82,7 +82,13 @@ A predict response has:
 
 A health response has `status` and `jobs_loaded`.
 
-Confidences are sorted from high to low, ties break on part number, and the carry list stops at three parts. A reason cites a matched error code or a count of similar past jobs. If the model family is unknown, the explanation says the result fell back to appliance-level data. When the top confidence is below 0.40, `low_confidence` is true, the explanation asks the dispatcher to call the customer before the truck rolls, and the page shows that note on a `#005B99` badge. The wording stays in plain English.
+The carry list stops at three parts. Confidences run from 0 to 1, highest first, and ties break on part number.
+
+In hybrid mode the model writes one sentence a technician can use. Sealed-system and gas notes are added afterward when the part needs them. The explanation says the model chose the parts from that appliance's catalogue. It does not mention similar jobs. `similar_jobs_count` is still the number of retrieved neighbours.
+
+On the deterministic path, a reason cites a matched error code or a count of similar past jobs. If the model family is unknown, that explanation says the result fell back to appliance-level data.
+
+When the top confidence is below 0.40, `low_confidence` is true, the explanation asks the dispatcher to call the customer before the truck rolls, and the page shows that note on a `#005B99` badge.
 
 ## Keeping this file current
 
@@ -90,6 +96,7 @@ Update this README in the same commit that changes behavior, commands, data, or 
 
 ## Recent changes
 
+- README now matches the hybrid ranker: the model chooses from the full catalogue and is not shown past jobs. The deterministic mix is the fallback, and the published backtest is that fallback.
 - README status, layout, and setup now match the hybrid ranker and the phone page.
 - Hybrid ranking asks the model to choose from the full appliance catalogue. Any failure keeps the deterministic carry list.
 - Dark mode is a charcoal page with separate cards. Sears blue #005B99 stays the banner, buttons, and bars.
