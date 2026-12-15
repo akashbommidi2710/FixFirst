@@ -1,0 +1,29 @@
+# FixFirst — agent instructions
+
+## What this is
+FixFirst predicts which parts a Sears Home Services technician should carry for a job,
+from brand, appliance, model number, error code and symptom text.
+
+## Hard rules
+- Synthetic data only. All part numbers start with MOCK-. Never use or fetch real data.
+- No LLM calls, no network calls at runtime. The predictor is pure Python and deterministic (seed 42).
+- The API contract in fixfirst/schemas.py is frozen. Do not change it unless the task explicitly says so.
+- Only edit the files your task names. If you need to touch another file, stop and say why.
+- Never push to main. Work on a branch and open a PR.
+- Do not add dependencies beyond requirements.txt without stating why in your summary.
+
+## Stack and commands
+- Python 3.11, FastAPI, Pydantic v2, scikit-learn, pytest.
+- Install: pip install -r requirements.txt
+- Generate data: python data/generate_mock.py
+- Run API: uvicorn fixfirst.api:app --reload   (UI at http://localhost:8000)
+- Tests: pytest -q
+- Backtest: python eval/backtest.py
+
+## Conventions
+- Type hints everywhere; small pure functions; docstrings on public functions.
+- Every behaviour change comes with a test.
+- Keep explanations human-readable: a technician should understand every "reason".
+
+## Definition of done
+- pytest passes, the backtest runs, and your summary lists the files changed and how you verified them.

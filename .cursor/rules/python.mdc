@@ -1,0 +1,10 @@
+---
+description: Python coding standards for FixFirst
+globs: ["**/*.py"]
+alwaysApply: false
+---
+- Use type hints and Pydantic v2 models for all API inputs and outputs.
+- No print() in library code; return values or use logging.
+- No global mutable state except the loaded job index, built once at startup.
+- Deterministic: set random seeds; sort ties by part_number.
+- Tests use small in-memory fixtures, not the full CSV, except the backtest smoke test.
