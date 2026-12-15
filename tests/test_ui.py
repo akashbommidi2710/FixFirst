@@ -10,7 +10,7 @@ PAGE = Path(__file__).resolve().parents[1] / "ui" / "index.html"
 def test_page_uses_sears_navy_and_white() -> None:
     """Light mode keeps the navy banner and white panels."""
     html = PAGE.read_text(encoding="utf-8")
-    assert "--navy: #0948bb" in html
+    assert "--navy: #005b99" in html
     assert "font-weight: 800" not in html
     assert "font-weight: 700" not in html
     assert "--on-navy: #ffffff" in html

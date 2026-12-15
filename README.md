@@ -88,7 +88,7 @@ Update this README in the same commit that changes behavior, commands, data, or 
 ## Recent changes
 
 - Hybrid ranking is the default. A server-side model re-ranks the retrieval list, and any failure keeps the deterministic carry list.
-- The technician page is laid out for a phone first, in Sears blue and white, with a light and dark toggle.
+- The technician page is laid out for a phone first, in Sears blue #005B99 and white, with a light and dark toggle.
 - Symptom text now expands more technician shorthand, including fridg, lkg, and nh. Held-out hit@3 stayed 96.0%. hit@1 moved from 80.5% to 80.8%.
 - The technician page uses Sears navy and white.
 - README status now describes brand-specific codes and the low-confidence warning together.
