@@ -14,7 +14,7 @@ Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and h
 | Job history | 2,000 closed jobs in `data/jobs.csv` |
 | Predict contract | `fixfirst/schemas.py`, including `low_confidence` |
 | Scoring | Live in `fixfirst/predictor.py`, brand codes preferred |
-| HTTP service | `fixfirst/api.py`, amber warning on `ui/index.html` |
+| HTTP service | `fixfirst/api.py`, technician page with a light and dark toggle |
 | Tests and backtest | `tests/` and `eval/backtest.py` |
 
 ## Layout
@@ -24,7 +24,7 @@ Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and h
 - `fixfirst/predictor.py` scores the carry list.
 - `fixfirst/text.py` normalises symptom text before matching.
 - `fixfirst/api.py` serves `/predict`, `/health`, and the technician page.
-- `ui/index.html` is the technician page.
+- `ui/index.html` is the technician page, with a light and dark toggle.
 - `data/generate_mock.py` writes the job history.
 - `data/jobs.csv` is the committed history of 2,000 jobs.
 - `tests/` covers scoring, brand codes, the low-confidence flag, text, the HTTP service, and the backtest.
@@ -86,6 +86,7 @@ Update this README in the same commit that changes behavior, commands, data, or 
 
 ## Recent changes
 
+- The technician page uses a smaller type size and a light and dark toggle. The choice is remembered in the browser.
 - README status now describes brand-specific codes and the low-confidence warning together.
 - Predictions now include `low_confidence`. It is true when the top part is below 0.40, and the technician page shows an amber warning.
 - Samsung, LG, and Whirlpool have their own error codes, and other codes still use the generic catalogue. The predict contract is unchanged. Held-out hit@3 stayed 96.0%.

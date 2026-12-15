@@ -4,27 +4,70 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FixFirst · Parts Predictor</title>
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem("fixfirst-theme"); } catch (e) { saved = null; }
+      var theme = saved === "light" || saved === "dark"
+        ? saved
+        : (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
   <style>
-    :root {
-      --bg: #0b1017;
-      --panel: #141c28;
-      --ink: #f5f8fc;
-      --ink-soft: #d7e0ec;
-      --line: #3d516b;
-      --line-strong: #31445c;
-      --amber: #ffc14d;
+    :root,
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0e141c;
+      --panel: #171f2b;
+      --ink: #e8eef6;
+      --ink-soft: #a9b8c9;
+      --line: #314055;
+      --line-strong: #263445;
+      --amber: #f0b429;
+      --amber-text: #f0b429;
       --amber-ink: #1a1203;
-      --field: #0c121b;
+      --amber-soft: #2a2418;
+      --field: #101820;
       --danger: #ffb4a8;
-      --note-bg: #2c2414;
+      --note-bg: #2a2316;
       --note-ink: #ffe6b0;
+      --part: #121a24;
+      --chip: #243044;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --placeholder: #8b9aab;
+      --noscript-bg: #3c1e1c;
+      --noscript-ink: #ffd8d2;
+    }
+
+    html[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f3f5f8;
+      --panel: #ffffff;
+      --ink: #1c2430;
+      --ink-soft: #5c6b7c;
+      --line: #d5dde6;
+      --line-strong: #e6edf3;
+      --amber: #e8a317;
+      --amber-text: #8a5200;
+      --amber-ink: #1a1203;
+      --amber-soft: #fff6e4;
+      --field: #f8fafc;
+      --danger: #b42318;
+      --note-bg: #fff6e5;
+      --note-ink: #6b4a08;
+      --part: #f7f9fb;
+      --chip: #e8eef4;
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+      --placeholder: #8b9aab;
+      --noscript-bg: #fdecea;
+      --noscript-ink: #7a1f16;
     }
 
     * { box-sizing: border-box; }
 
     html {
-      font-size: clamp(18px, 1.15vw, 22px);
-      color-scheme: dark;
+      font-size: 15px;
     }
 
     body {
@@ -32,9 +75,8 @@
       min-height: 100vh;
       background: var(--bg);
       color: var(--ink);
-      font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-      line-height: 1.4;
-      border-top: 6px solid var(--amber);
+      font-family: "Segoe UI", system-ui, sans-serif;
+      line-height: 1.45;
     }
 
     .skip {
@@ -54,42 +96,78 @@
     }
 
     .wrap {
-      max-width: 72rem;
+      max-width: 68rem;
       margin: 0 auto;
-      padding: 0.75rem 1.25rem 0.85rem;
+      padding: 1.1rem 1.25rem 1.5rem;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
     }
 
     .lockup {
       display: flex;
       align-items: center;
-      gap: 0.85rem;
-      margin-bottom: 0.7rem;
+      gap: 0.7rem;
+      min-width: 0;
     }
 
     .mark {
       display: grid;
       place-items: center;
-      width: 3.1rem;
-      height: 3.1rem;
+      width: 2.1rem;
+      height: 2.1rem;
       flex: 0 0 auto;
-      border-radius: 0.7rem;
+      border-radius: 0.45rem;
       background: var(--amber);
       color: var(--amber-ink);
+      font-size: 0.78rem;
       font-weight: 800;
       letter-spacing: -0.04em;
     }
 
     h1 {
       margin: 0;
-      font-size: 1.85rem;
-      line-height: 1.1;
+      font-size: 1.2rem;
+      line-height: 1.2;
       letter-spacing: -0.02em;
+      font-weight: 700;
     }
 
     .tagline {
-      margin: 0.3rem 0 0;
+      margin: 0.15rem 0 0;
       color: var(--ink-soft);
-      font-size: 1.08rem;
+      font-size: 0.86rem;
+    }
+
+    .theme-switch {
+      display: inline-flex;
+      flex: 0 0 auto;
+      padding: 0.15rem;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      box-shadow: var(--shadow);
+    }
+
+    .theme-switch button {
+      border: 0;
+      background: transparent;
+      color: var(--ink-soft);
+      border-radius: 999px;
+      padding: 0.28rem 0.7rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .theme-switch button[aria-pressed="true"] {
+      background: var(--amber);
+      color: var(--amber-ink);
     }
 
     main {
@@ -101,17 +179,19 @@
 
     .panel {
       background: var(--panel);
-      border: 2px solid var(--line-strong);
-      border-radius: 16px;
-      padding: 0.85rem 1rem 0.9rem;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0.9rem 1rem 1rem;
+      box-shadow: var(--shadow);
     }
 
     .section-title {
-      margin: 0 0 0.6rem;
-      font-size: 1.05rem;
-      letter-spacing: 0.08em;
+      margin: 0 0 0.7rem;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--amber);
+      color: var(--ink-soft);
+      font-weight: 700;
     }
 
     .grid-2 {
@@ -126,8 +206,9 @@
 
     label {
       display: block;
-      font-weight: 700;
-      margin-bottom: 0.35rem;
+      font-weight: 600;
+      font-size: 0.86rem;
+      margin-bottom: 0.28rem;
     }
 
     .opt {
@@ -148,9 +229,9 @@
       width: 100%;
       background: var(--field);
       color: var(--ink);
-      border: 2px solid var(--line);
-      border-radius: 10px;
-      padding: 0.62rem 0.75rem;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0.45rem 0.65rem;
     }
 
     select {
@@ -178,7 +259,7 @@
     }
 
     ::placeholder {
-      color: #b9c6d6;
+      color: var(--placeholder);
       opacity: 1;
     }
 
@@ -199,17 +280,17 @@
 
     .primary {
       width: 100%;
-      margin-top: 0.7rem;
+      margin-top: 0.75rem;
       background: var(--amber);
       color: var(--amber-ink);
-      border: 2px solid #ffe1a0;
-      border-radius: 12px;
-      font-weight: 800;
-      padding: 0.68rem 1rem;
+      border: 0;
+      border-radius: 8px;
+      font-weight: 700;
+      padding: 0.5rem 0.9rem;
       cursor: pointer;
     }
 
-    .primary:hover { background: #ffcf70; }
+    .primary:hover { filter: brightness(1.06); }
 
     .primary:disabled {
       cursor: wait;
@@ -217,14 +298,16 @@
     }
 
     .examples {
-      margin-top: 0.75rem;
-      padding-top: 0.65rem;
-      border-top: 2px solid var(--line-strong);
+      margin-top: 0.85rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--line-strong);
     }
 
     .examples-label {
       margin: 0 0 0.4rem;
-      font-weight: 800;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--ink-soft);
     }
 
     .example-list {
@@ -236,24 +319,25 @@
       text-align: left;
       background: transparent;
       color: var(--ink);
-      border: 2px solid var(--line);
-      border-radius: 12px;
-      padding: 0.42rem 0.7rem;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0.4rem 0.65rem;
       display: flex;
       flex-direction: column;
       gap: 0.05rem;
       cursor: pointer;
+      font-size: 0.9rem;
     }
 
     .example:hover,
     .example[aria-pressed="true"] {
       border-color: var(--amber);
-      background: #2a210f;
+      background: var(--amber-soft);
     }
 
-    .ex-title { font-weight: 800; }
+    .ex-title { font-weight: 600; }
 
-    .ex-detail { color: var(--ink-soft); }
+    .ex-detail { color: var(--ink-soft); font-size: 0.82rem; }
 
     .carry-head {
       display: flex;
@@ -265,9 +349,11 @@
 
     .carry-title {
       margin: 0;
-      font-size: 1.55rem;
+      font-size: 0.78rem;
       letter-spacing: 0.06em;
-      font-weight: 800;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--ink-soft);
     }
 
     .carry-count {
@@ -279,8 +365,8 @@
 
     .status-title {
       margin: 0;
-      font-size: 1.35rem;
-      font-weight: 800;
+      font-size: 1rem;
+      font-weight: 700;
     }
 
     .status-copy {
@@ -292,7 +378,7 @@
     .status-error .status-title { color: var(--danger); }
 
     .status-loading .status-title,
-    .status-ready .status-title { color: var(--amber); }
+    .status-ready .status-title { color: var(--amber-text); }
 
     .spinner {
       width: 1.5rem;
@@ -316,10 +402,10 @@
     }
 
     .part {
-      background: #101820;
-      border: 2px solid var(--line-strong);
-      border-radius: 14px;
-      padding: 0.6rem 0.75rem 0.65rem;
+      background: var(--part);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.65rem 0.75rem;
     }
 
     .part-top {
@@ -330,14 +416,15 @@
     }
 
     .rank {
-      width: 2.35rem;
-      height: 2.35rem;
+      width: 1.6rem;
+      height: 1.6rem;
       border-radius: 999px;
       display: grid;
       place-items: center;
-      background: #243246;
+      background: var(--chip);
       color: var(--ink);
-      font-weight: 800;
+      font-size: 0.78rem;
+      font-weight: 700;
     }
 
     .part:first-child .rank {
@@ -347,32 +434,32 @@
 
     .part-name {
       margin: 0;
-      font-size: 1.22rem;
-      font-weight: 800;
+      font-size: 0.98rem;
+      font-weight: 600;
       overflow-wrap: anywhere;
     }
 
     .part-number {
       margin: 0.12rem 0 0;
       font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
-      color: var(--amber);
+      color: var(--amber-text);
       letter-spacing: 0.02em;
       overflow-wrap: anywhere;
     }
 
     .pct {
       margin: 0;
-      font-size: 1.45rem;
-      font-weight: 800;
+      font-size: 0.95rem;
+      font-weight: 700;
       font-variant-numeric: tabular-nums;
-      color: var(--amber);
+      color: var(--amber-text);
       white-space: nowrap;
     }
 
     .meter {
       margin-top: 0.45rem;
-      height: 0.8rem;
-      background: #243246;
+      height: 0.4rem;
+      background: var(--chip);
       border-radius: 999px;
       overflow: hidden;
     }
@@ -394,20 +481,21 @@
     .empty-parts { margin-top: 0; }
 
     .why {
-      margin-top: 0.7rem;
-      padding-top: 0.65rem;
-      border-top: 2px solid var(--line-strong);
+      margin-top: 0.75rem;
+      padding-top: 0.7rem;
+      border-top: 1px solid var(--line-strong);
     }
 
     .explanation {
       margin: 0;
-      font-size: 1.12rem;
+      font-size: 0.92rem;
+      color: var(--ink-soft);
     }
 
     .jobs {
-      margin: 0.45rem 0 0;
-      font-size: 1.12rem;
-      font-weight: 800;
+      margin: 0.4rem 0 0;
+      font-size: 0.86rem;
+      font-weight: 600;
     }
 
     .family-note {
@@ -431,12 +519,12 @@
 
     .noscript {
       margin: 0 0 1rem;
-      padding: 0.8rem 1rem;
-      background: #3c1e1c;
-      border: 2px solid var(--danger);
-      border-radius: 12px;
-      color: #ffd8d2;
-      font-weight: 700;
+      padding: 0.7rem 0.85rem;
+      background: var(--noscript-bg);
+      border: 1px solid var(--danger);
+      border-radius: 10px;
+      color: var(--noscript-ink);
+      font-weight: 600;
     }
 
     @media (max-width: 900px) {
@@ -456,11 +544,17 @@
 <body>
   <a class="skip" href="#job-form">Skip to job details</a>
   <div class="wrap">
-    <header class="lockup">
-      <span class="mark" aria-hidden="true">FF</span>
-      <div>
-        <h1>FixFirst · Parts Predictor</h1>
-        <p class="tagline">Which parts to carry before the truck rolls.</p>
+    <header class="topbar">
+      <div class="lockup">
+        <span class="mark" aria-hidden="true">FF</span>
+        <div>
+          <h1>FixFirst</h1>
+          <p class="tagline">Which parts to carry before the truck rolls.</p>
+        </div>
+      </div>
+      <div class="theme-switch" role="group" aria-label="Color theme">
+        <button type="button" id="theme-light" aria-pressed="false">Light</button>
+        <button type="button" id="theme-dark" aria-pressed="true">Dark</button>
       </div>
     </header>
 
@@ -520,7 +614,7 @@
 
       <section class="panel" id="results-panel" aria-labelledby="carry-heading">
         <div class="carry-head">
-          <h2 id="carry-heading" class="carry-title">CARRY LIST</h2>
+          <h2 id="carry-heading" class="carry-title">Carry list</h2>
           <p id="carry-count" class="carry-count"></p>
         </div>
         <div id="results-body" aria-live="polite"></div>
@@ -849,12 +943,28 @@
         exampleButtons.push(button);
       });
 
+      var themeButtons = {
+        light: document.getElementById("theme-light"),
+        dark: document.getElementById("theme-dark")
+      };
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        themeButtons.light.setAttribute("aria-pressed", theme === "light" ? "true" : "false");
+        themeButtons.dark.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+        try { localStorage.setItem("fixfirst-theme", theme); } catch (e) { /* keep the choice for this visit */ }
+      }
+
+      themeButtons.light.addEventListener("click", function () { applyTheme("light"); });
+      themeButtons.dark.addEventListener("click", function () { applyTheme("dark"); });
+      applyTheme(document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark");
+
       form.addEventListener("submit", onSubmit);
       form.addEventListener("input", onFormInput);
       showStatus(
         "idle",
         "Waiting for a job",
-        "Enter the brand, appliance, model, and symptom — or try an example — then press Predict parts."
+        "Enter the brand, appliance, model, and symptom, or try an example, then press Predict parts."
       );
     })();
   </script>
