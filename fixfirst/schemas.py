@@ -32,6 +32,7 @@ class PredictResponse(BaseModel):
     explanation: str
     similar_jobs_count: int = Field(ge=0)
     model_family_matched: bool
+    low_confidence: bool
 
 
 class HealthResponse(BaseModel):

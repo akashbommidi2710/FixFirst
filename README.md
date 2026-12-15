@@ -74,10 +74,11 @@ A predict response has:
 - `explanation`
 - `similar_jobs_count`
 - `model_family_matched`
+- `low_confidence`, true when the top part's confidence is below 0.40
 
 A health response has `status` and `jobs_loaded`.
 
-Confidences are sorted from high to low, ties break on part number, and the carry list stops at three parts. A reason cites a matched error code or a count of similar past jobs. If the model family is unknown, the explanation says the result fell back to appliance-level data. The wording stays in plain English.
+Confidences are sorted from high to low, ties break on part number, and the carry list stops at three parts. A reason cites a matched error code or a count of similar past jobs. If the model family is unknown, the explanation says the result fell back to appliance-level data. When the top confidence is below 0.40, `low_confidence` is true, the explanation asks the dispatcher to call the customer before the truck rolls, and the technician page shows an amber warning. The wording stays in plain English.
 
 ## Keeping this file current
 
@@ -85,6 +86,7 @@ Update this README in the same commit that changes behavior, commands, data, or 
 
 ## Recent changes
 
+- Predictions now include `low_confidence`. It is true when the top part is below 0.40, and the technician page shows an amber warning.
 - Samsung, LG, and Whirlpool have their own error codes, and other codes still use the generic catalogue. The predict contract is unchanged. Held-out hit@3 stayed 96.0%.
 - Scoring, the HTTP service, tests, and the backtest are in the tree. The predict contract is unchanged. On 400 held-out jobs, FixFirst hit@1 is 80.5%, hit@3 is 96.0%, and simulated first-time-fix is 94.5%.
 - README now describes the current tree, and later commits keep it up to date.

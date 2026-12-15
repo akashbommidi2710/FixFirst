@@ -42,6 +42,10 @@ _SEED = 42
 
 _EPA_NOTE = "Requires EPA 608-certified technician."
 _GAS_NOTE = "Gas safety check required on arrival."
+_LOW_CONFIDENCE_BELOW = 0.40
+_LOW_CONFIDENCE_NOTE = (
+    "Low confidence: call the customer to confirm symptoms before dispatch."
+)
 
 
 @dataclass(frozen=True)
@@ -175,11 +179,15 @@ def predict(
         submitted_code=(error_code or "").strip(),
         parts=ranked,
     )
+    low_confidence = _is_low_confidence(ranked)
+    if low_confidence:
+        explanation = f"{explanation} {_LOW_CONFIDENCE_NOTE}"
     return PredictResponse(
         parts=ranked,
         explanation=explanation,
         similar_jobs_count=neighbours.count,
         model_family_matched=family_matched,
+        low_confidence=low_confidence,
     )
 
 
@@ -241,6 +249,16 @@ def _build_index(path: Path) -> _Index:
         families_for_appliance={name: frozenset(found) for name, found in families.items()},
         prior=prior,
     )
+
+
+def _is_low_confidence(parts: list[PartPrediction]) -> bool:
+    """True when the strongest part is below 0.40.
+
+    An empty carry list has no top part, so it is not flagged.
+    """
+    if not parts:
+        return False
+    return parts[0].confidence < _LOW_CONFIDENCE_BELOW
 
 
 def _candidates(appliance: str) -> tuple[Part, ...]:
