@@ -266,6 +266,10 @@
       min-height: 4.6rem;
     }
 
+    .other-entry {
+      margin-top: 0.4rem;
+    }
+
     ::placeholder {
       color: #6d7f99;
       opacity: 1;
@@ -596,11 +600,17 @@
             </div>
             <div class="field">
               <label for="model-number">Model number</label>
-              <input id="model-number" name="model_number" type="text" autocomplete="off" spellcheck="false" placeholder="KM-RF-2041">
+              <select id="model-number" name="model_number" disabled>
+                <option value="">Select brand and appliance first</option>
+              </select>
+              <input id="model-number-other" class="other-entry" type="text" hidden autocomplete="off" spellcheck="false" placeholder="Type the model number">
             </div>
             <div class="field">
               <label for="error-code">Error code <span class="opt">(optional)</span></label>
-              <input id="error-code" name="error_code" type="text" autocomplete="off" spellcheck="false" placeholder="ER-FF">
+              <select id="error-code" name="error_code" disabled>
+                <option value="">Select brand and appliance first</option>
+              </select>
+              <input id="error-code-other" class="other-entry" type="text" hidden autocomplete="off" spellcheck="false" placeholder="Type the error code">
             </div>
             <div class="field span-2">
               <label for="symptom">Symptom</label>
@@ -634,7 +644,7 @@
         {
           brand: "Kenmore",
           appliance: "refrigerator",
-          model_number: "KM-RF-2041",
+          model_number: "795.72053310",
           error_code: "ER-FF",
           symptom: "fridge warm freezer fine",
           title: "Kenmore refrigerator",
@@ -643,7 +653,7 @@
         {
           brand: "Whirlpool",
           appliance: "washer",
-          model_number: "WP-WA-1180",
+          model_number: "WTW5000DW",
           error_code: "",
           symptom: "wont drain water stays in drum",
           title: "Whirlpool washer",
@@ -652,7 +662,7 @@
         {
           brand: "GE",
           appliance: "range",
-          model_number: "GE-RG-3302",
+          model_number: "JGBS66REKSS",
           error_code: "",
           symptom: "oven wont heat smell gas",
           title: "GE range",
@@ -673,6 +683,137 @@
         error_code: document.getElementById("error-code"),
         symptom: document.getElementById("symptom")
       };
+      var modelOther = document.getElementById("model-number-other");
+      var codeOther = document.getElementById("error-code-other");
+
+      var MODELS = {
+        "Kenmore|refrigerator": ["795.72053310", "106.58332810", "253.70313211", "401.40483800"],
+        "Whirlpool|refrigerator": ["WRX735SDHZ", "WRF535SWHZ", "WRS325SDHZ", "WRS571CIHZ"],
+        "LG|refrigerator": ["LFXS26973S", "LRFXC2416S", "LRMXS2806S", "LFCS22520S"],
+        "Samsung|refrigerator": ["RF28R7351SR", "RF23A9071SR", "RT21M6215SR", "RF27T5201SR"],
+        "GE|refrigerator": ["GNE27JYMFS", "GSS25GSNSS", "PFE28KYNFS", "GTS22KGNRBB"],
+        "Frigidaire|refrigerator": ["FFSS2615TS", "FRSS2623AS", "LFSS2612TF", "GRSC2352AF"],
+        "Kenmore|washer": ["110.22352510", "110.28132413", "796.41573410"],
+        "Whirlpool|washer": ["WTW5000DW", "WTW6120HC", "WFW5620HW", "WTW8127LW"],
+        "LG|washer": ["WM4000HWA", "WT7300CW", "WM3900HWA", "WT7150CW"],
+        "Samsung|washer": ["WF45R6100AW", "WA50R5400AW", "WF45A6400AW", "WA45T3200AW"],
+        "GE|washer": ["GTW465ASNWW", "GFW550SSNWW", "PTW600BSRWS", "GTW720BSNWS"],
+        "Frigidaire|washer": ["FFTW4120SW", "FLCE7522AW", "FFFW5000QW"],
+        "Kenmore|dryer": ["110.75132410", "110.68132410", "796.81282410"],
+        "Whirlpool|dryer": ["WED5000DW", "WED6120HC", "WED8127LW", "WGD5000DW"],
+        "LG|dryer": ["DLEX4000W", "DLGX4001W", "DLE7300WE", "DLEX7900BE"],
+        "Samsung|dryer": ["DVE45R6100C", "DV45K6500EV", "DVE45A6400C", "DVG45R6100C"],
+        "GE|dryer": ["GTD45EASJWS", "GTD72EBSNWS", "GFD55ESSNWW", "GTX52EASPWB"],
+        "Frigidaire|dryer": ["FFRE4120SW", "FFRG4120SW", "FLRE6422AW"],
+        "Kenmore|dishwasher": ["665.13475N11", "665.12793K11", "630.77933400"],
+        "Whirlpool|dishwasher": ["WDT750SAHZ", "WDF520PADM", "WDT730PAHZ", "WDTA50SAKZ"],
+        "LG|dishwasher": ["LDT7808BM", "LDTS5552S", "LDFN4542S", "LDPH7972S"],
+        "Samsung|dishwasher": ["DW80R5061US", "DW80R2031US", "DW80CG4021SR", "DW80R9950US"],
+        "GE|dishwasher": ["GDT665SSNSS", "GDF535PSRSS", "PDT715SYNFS", "GDP645SYNFS"],
+        "Frigidaire|dishwasher": ["FFCD2413US", "FDPC4221AS", "FGID2476SF", "FFID2426TS"],
+        "Kenmore|range": ["790.91312013", "790.32603310", "790.70503210"],
+        "Whirlpool|range": ["WFG505M0BS", "WFE515S0ES", "WFG320M0BS", "WEE515S0LS"],
+        "LG|range": ["LREL6325F", "LRGL5825F", "LSEL6333F", "LRGL5823S"],
+        "Samsung|range": ["NX60A6511SS", "NE63A6511SS", "NX60T8111SS", "NE63A6711SS"],
+        "GE|range": ["JGBS66REKSS", "JB645RKSS", "JGBS30REKSS", "PGB935YPFS"],
+        "Frigidaire|range": ["FCRG3052AS", "FFEF3054TS", "FGGH3047VF", "GCRE3060AF"]
+      };
+
+      var CODES = {
+        "Kenmore|refrigerator": [["ER-FF", "Fridge warm, freezer fine"], ["dF", "Defrost"], ["FF", "Freezer fan"], ["CF", "Condenser fan"], ["dH", "Defrost heater"], ["IF", "Ice fan"]],
+        "Whirlpool|refrigerator": [["ER-FF", "Fridge warm, freezer fine"], ["F32", "Defrost"], ["F41", "Compressor"], ["dF", "Defrost"], ["ER-EF", "Evaporator fan"], ["ER-IM", "Ice maker"]],
+        "LG|refrigerator": [["FF", "Freezer fan"], ["CF", "Condenser fan"], ["dH", "Defrost heater"], ["IF", "Ice fan"], ["rS", "Fridge sensor"], ["FS", "Freezer sensor"]],
+        "Samsung|refrigerator": [["22E", "Fridge defrost sensor"], ["22C", "Defrost sensor short"], ["5E", "Defrost"], ["83C", "Compressor"], ["40E", "Ice room fan"], ["39E", "Ice maker"]],
+        "GE|refrigerator": [["ER-FF", "Fridge warm, freezer fine"], ["dF", "Defrost"], ["ER-CF", "Compressor"], ["ER-EF", "Evaporator fan"], ["ER-IM", "Ice maker"], ["ER-DG", "Door gasket"]],
+        "Frigidaire|refrigerator": [["SY EF", "Evaporator fan"], ["SY CF", "Condenser fan"], ["dF", "Defrost"], ["OP", "Ice maker"], ["ER-FF", "Fridge warm, freezer fine"], ["ER-CF", "Compressor"]],
+        "Kenmore|washer": [["F9E1", "Drain"], ["F8E1", "No fill"], ["dL", "Lid lock"], ["ND", "Not draining"], ["LF", "Long fill"], ["LD", "Lid"]],
+        "Whirlpool|washer": [["F9E1", "Drain"], ["F8E1", "No fill"], ["F5E2", "Lid lock"], ["F21", "Drain, older panels"], ["F0E5", "Unbalanced"], ["LF", "Long fill"]],
+        "LG|washer": [["OE", "Not draining"], ["IE", "No fill"], ["DE", "Door"], ["UE", "Unbalanced"], ["LE", "Motor locked"], ["FE", "Overflow"]],
+        "Samsung|washer": [["5C", "Drain"], ["4C", "Water supply"], ["DC", "Door"], ["UC", "Unbalanced"], ["LC", "Leak"], ["OC", "Overflow"]],
+        "GE|washer": [["E22", "Lid"], ["E23", "Drain"], ["E31", "Drain pump"], ["5E", "Drain"], ["dL", "Lid lock"], ["LF", "Long fill"]],
+        "Frigidaire|washer": [["E20", "No fill"], ["E21", "Drain"], ["E41", "Door"], ["LO", "Lid"], ["ND", "Not draining"], ["LF", "Long fill"]],
+        "Kenmore|dryer": [["ER-TF", "No heat, thermal fuse"], ["ER-HE", "Heating element"], ["ER-GV", "Gas valve"], ["ER-BT", "Belt"], ["ER-MS", "Moisture sensor"]],
+        "Whirlpool|dryer": [["F01", "Thermal fuse"], ["F02", "Gas valve"], ["F22", "Exhaust restricted"], ["F24", "Temperature sensor"], ["ER-HE", "Heating element"]],
+        "LG|dryer": [["dE", "Door"], ["tE", "Thermistor"], ["dHE", "Dry heater"], ["HS", "Humidity sensor"], ["ER-GV", "Gas valve"]],
+        "Samsung|dryer": [["HC", "Heater"], ["tS", "Thermistor"], ["dC", "Door"], ["9C1", "Restricted vent"], ["GA", "Gas"]],
+        "GE|dryer": [["ER-TF", "Thermal fuse"], ["ER-HE", "Heating element"], ["ER-GV", "Gas valve"], ["dC", "Door"], ["ER-MS", "Moisture sensor"]],
+        "Frigidaire|dryer": [["E64", "Heater"], ["E67", "Thermistor"], ["E4A", "Door"], ["ER-GV", "Gas valve"], ["ER-TF", "Thermal fuse"]],
+        "Kenmore|dishwasher": [["ER-SP", "Wash pump"], ["OD", "Drain"], ["ER-DH", "Heater"], ["ER-DL", "Door latch"], ["ER-DI", "No fill"], ["ER-FL", "Filter"]],
+        "Whirlpool|dishwasher": [["F14", "Wash motor"], ["F15", "Drain"], ["F8E4", "No fill"], ["F2E2", "Overfill"], ["ER-DH", "Heater"], ["ER-DL", "Door"]],
+        "LG|dishwasher": [["AE", "Wash motor"], ["OE", "Drain"], ["IE", "No fill"], ["LE", "Leak"], ["HE", "Heater"], ["DE", "Door"]],
+        "Samsung|dishwasher": [["OC", "Overflow"], ["LC", "Leak"], ["4C", "Water supply"], ["7E", "Heater"], ["tE", "Thermistor"], ["5E", "Drain"]],
+        "GE|dishwasher": [["ER-SP", "Wash pump"], ["OD", "Drain"], ["ER-DH", "Heater"], ["ER-DI", "No fill"], ["ER-DL", "Door"], ["HE", "Heater"]],
+        "Frigidaire|dishwasher": [["i10", "Water supply"], ["i20", "Drain"], ["i30", "Heater"], ["i50", "Door"], ["ER-SP", "Wash pump"], ["ER-FL", "Filter"]],
+        "Kenmore|range": [["ER-IG", "Oven igniter"], ["IGN", "Igniter"], ["ER-BE", "Bake element"], ["F3", "Sensor"], ["ER-SB", "Surface burner"], ["ER-BR", "Broil"]],
+        "Whirlpool|range": [["F30", "Igniter"], ["F31", "Bake element"], ["F3E1", "Oven sensor"], ["F2E1", "Stuck key"], ["ER-SB", "Surface burner"], ["IGN", "Igniter"]],
+        "LG|range": [["FG", "Igniter"], ["BE", "Bake element"], ["ER-TS", "Temperature sensor"], ["ER-SB", "Surface burner"], ["ER-BR", "Broil"]],
+        "Samsung|range": [["C-21", "Oven sensor"], ["E1", "Igniter"], ["E2", "Bake element"], ["SE", "Surface burner"], ["ER-TS", "Temperature sensor"]],
+        "GE|range": [["F3", "Oven sensor"], ["F7", "Keypad"], ["ER-IG", "Igniter"], ["IGN", "Igniter"], ["ER-BE", "Bake element"], ["ER-SB", "Surface burner"]],
+        "Frigidaire|range": [["F10", "Runaway temperature"], ["F30", "Sensor"], ["ER-IG", "Igniter"], ["IGN", "Igniter"], ["ER-BE", "Bake element"], ["ER-BR", "Broil"]]
+      };
+
+      function listKey() {
+        return fields.brand.value + "|" + fields.appliance.value;
+      }
+
+      function setChoice(select, other, value) {
+        var wanted = value || "";
+        var known = Array.prototype.some.call(select.options, function (option) {
+          return option.value === wanted;
+        });
+        if (!wanted) {
+          select.value = "";
+          other.hidden = true;
+          other.value = "";
+          return;
+        }
+        if (known) {
+          select.value = wanted;
+          other.hidden = true;
+          other.value = "";
+          return;
+        }
+        select.value = "__other__";
+        other.hidden = false;
+        other.value = wanted;
+      }
+
+      function fillOne(select, other, items, emptyLabel) {
+        var current = choiceValue(select, other);
+        select.replaceChildren();
+        select.appendChild(new Option(emptyLabel, ""));
+        items.forEach(function (item) {
+          if (typeof item === "string") {
+            select.appendChild(new Option(item, item));
+          } else {
+            select.appendChild(new Option(item[0] + " — " + item[1], item[0]));
+          }
+        });
+        select.appendChild(new Option("Other…", "__other__"));
+        select.disabled = false;
+        setChoice(select, other, current);
+      }
+
+      function fillChoices() {
+        var ready = fields.brand.value && fields.appliance.value;
+        if (!ready) {
+          fields.model_number.disabled = true;
+          fields.error_code.disabled = true;
+          fields.model_number.replaceChildren(new Option("Select brand and appliance first", ""));
+          fields.error_code.replaceChildren(new Option("Select brand and appliance first", ""));
+          modelOther.hidden = true;
+          codeOther.hidden = true;
+          return;
+        }
+        fillOne(fields.model_number, modelOther, MODELS[listKey()] || [], "Select model");
+        fillOne(fields.error_code, codeOther, CODES[listKey()] || [], "No error code");
+      }
+
+      function onChoiceToggle(select, other) {
+        var custom = select.value === "__other__";
+        other.hidden = !custom;
+        if (custom) other.focus();
+      }
 
       var requestSeq = 0;
       var controller = null;
@@ -801,12 +942,17 @@
         }
       }
 
+      function choiceValue(select, other) {
+        if (select.value === "__other__") return other.value.trim();
+        return select.value.trim();
+      }
+
       function readPayload() {
-        var errorCode = fields.error_code.value.trim();
+        var errorCode = choiceValue(fields.error_code, codeOther);
         return {
           brand: fields.brand.value,
           appliance: fields.appliance.value,
-          model_number: fields.model_number.value.trim(),
+          model_number: choiceValue(fields.model_number, modelOther),
           symptom: fields.symptom.value.trim(),
           error_code: errorCode ? errorCode : null
         };
@@ -815,7 +961,7 @@
       function validate(payload) {
         if (!payload.brand) return "Choose a brand.";
         if (!payload.appliance) return "Choose an appliance.";
-        if (!payload.model_number) return "Enter the model number.";
+        if (!payload.model_number) return "Choose a model number.";
         if (payload.symptom.length < 3) return "Enter a symptom of at least 3 characters.";
         return "";
       }
@@ -852,7 +998,7 @@
         if (controller) controller.abort();
         controller = new AbortController();
         setBusy(true);
-        showStatus("loading", "Predicting parts…", "Matching this job to similar past repairs.");
+        showStatus("loading", "Predicting parts…", "The model is choosing parts for this job.");
 
         try {
           var response = await fetch("/predict", {
@@ -904,8 +1050,9 @@
         applyingExample = true;
         fields.brand.value = example.brand;
         fields.appliance.value = example.appliance;
-        fields.model_number.value = example.model_number;
-        fields.error_code.value = example.error_code;
+        fillChoices();
+        setChoice(fields.model_number, modelOther, example.model_number);
+        setChoice(fields.error_code, codeOther, example.error_code);
         fields.symptom.value = example.symptom;
         applyingExample = false;
         setPressed(button);
@@ -962,6 +1109,16 @@
       themeButtons.light.addEventListener("click", function () { applyTheme("light"); });
       themeButtons.dark.addEventListener("click", function () { applyTheme("dark"); });
       applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+
+      fields.brand.addEventListener("change", fillChoices);
+      fields.appliance.addEventListener("change", fillChoices);
+      fields.model_number.addEventListener("change", function () {
+        onChoiceToggle(fields.model_number, modelOther);
+      });
+      fields.error_code.addEventListener("change", function () {
+        onChoiceToggle(fields.error_code, codeOther);
+      });
+      fillChoices();
 
       form.addEventListener("submit", onSubmit);
       form.addEventListener("input", onFormInput);
