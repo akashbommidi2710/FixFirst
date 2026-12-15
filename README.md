@@ -6,7 +6,7 @@ All of the history is synthetic. Every part number is invented and starts with `
 
 ## Status
 
-Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and how often each part is used on that appliance (0.15). The carry list stops at three parts. Samsung, LG, and Whirlpool panel codes win over the generic catalogue. When the top part is below 0.40, the response sets `low_confidence` and the technician page shows a navy warning. On the latest 20% of the history, FixFirst reaches 80.5% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix.
+Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and how often each part is used on that appliance (0.15). The carry list stops at three parts. Samsung, LG, and Whirlpool panel codes win over the generic catalogue. When the top part is below 0.40, the response sets `low_confidence` and the technician page shows a navy warning. On the latest 20% of the history, FixFirst reaches 80.8% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix.
 
 | Piece | Where it stands |
 | --- | --- |
@@ -53,7 +53,7 @@ Five appliances: refrigerator, washer, dryer, dishwasher, and range. Six faults 
 
 The history uses Kenmore, Whirlpool, LG, Samsung, GE, and Frigidaire. A model number looks like `KM-RF-5506`: a brand code, an appliance code, and four digits. Eight model numbers repeat inside each brand and appliance, so the same family shows up on many jobs.
 
-About 40% of jobs leave the error code blank. About 70% were fixed on the first visit. Symptom text includes shorthand and small typos, so later matching has to tolerate a messy complaint.
+About 40% of jobs leave the error code blank. About 70% were fixed on the first visit. Symptom text includes shorthand and small typos. ``fridg`` and ``frig`` become fridge, ``dw`` becomes dishwasher, ``n/c`` becomes not cooling, ``lkg`` becomes leaking, and ``nh`` becomes not heating.
 
 Samsung, LG, and Whirlpool each have at least two panel codes per appliance. A Samsung washer that will not drain shows `5C`, and an LG washer with the same fault shows `OE`. Any other brand, or a code the brand does not list, falls back to the generic catalogue code. The reason names which map matched.
 
@@ -87,6 +87,7 @@ Update this README in the same commit that changes behavior, commands, data, or 
 ## Recent changes
 
 - The technician page keeps Sears navy and white, and adds a light and dark toggle. The choice is remembered in the browser.
+- Symptom text now expands more technician shorthand, including fridg, lkg, and nh. Held-out hit@3 stayed 96.0%. hit@1 moved from 80.5% to 80.8%.
 - The technician page uses Sears navy and white.
 - README status now describes brand-specific codes and the low-confidence warning together.
 - Predictions now include `low_confidence`. It is true when the top part is below 0.40, and the technician page shows an amber warning.
