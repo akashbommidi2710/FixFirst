@@ -63,6 +63,75 @@ def test_safety_notes_are_added_when_the_model_omits_them() -> None:
     assert "Gas safety check required on arrival." in text
 
 
+def test_rerank_request_uses_completion_token_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The live model rejects temperature and max_tokens, so those are not sent."""
+    captured: dict[str, object] = {}
+
+    def create(**kwargs: object) -> SimpleNamespace:
+        captured.update(kwargs)
+        return _completion({"parts": []})
+
+    _configure(monkeypatch)
+    monkeypatch.setattr(
+        "openai.OpenAI",
+        lambda **kwargs: SimpleNamespace(
+            chat=SimpleNamespace(completions=SimpleNamespace(create=create))
+        ),
+    )
+    from fixfirst.llm_ranker import CandidatePart, rerank
+
+    rerank(
+        symptom="fridge warm freezer fine",
+        brand="Kenmore",
+        appliance="refrigerator",
+        error_code="ER-FF",
+        candidates=[
+            CandidatePart("MOCK-RF-1001", "Defrost thermostat", False, False),
+        ],
+        similar_jobs=[],
+    )
+
+    assert captured["max_completion_tokens"] == 600
+    assert "temperature" not in captured
+    assert "max_tokens" not in captured
+
+
+def test_hybrid_sends_the_whole_appliance_catalogue(
+    monkeypatch: pytest.MonkeyPatch,
+    indexed_history: int,
+    anchor_job: dict[str, str | None],
+) -> None:
+    """The model sees every catalogue part and no historical jobs."""
+    assert indexed_history > 0
+    captured: dict[str, object] = {}
+
+    def create(**kwargs: object) -> SimpleNamespace:
+        captured.update(kwargs)
+        return _completion({"parts": []})
+
+    _configure(monkeypatch)
+    monkeypatch.setattr(
+        "openai.OpenAI",
+        lambda **kwargs: SimpleNamespace(
+            chat=SimpleNamespace(completions=SimpleNamespace(create=create))
+        ),
+    )
+
+    response = _predict(_job(anchor_job))
+
+    messages = captured["messages"]
+    assert isinstance(messages, list)
+    payload = json.loads(str(messages[1]["content"]))
+    from fixfirst.predictor import _candidates
+
+    expected = {part.part_number for part in _candidates("refrigerator")}
+    sent = {item["part_number"] for item in payload["candidates"]}
+    assert sent == expected
+    assert len(expected) > 8
+    assert "similar_jobs" not in payload
+    assert "deterministic carry list" in response.explanation
+
+
 def test_valid_response_reranks_candidates(
     monkeypatch: pytest.MonkeyPatch,
     indexed_history: int,

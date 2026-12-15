@@ -6,7 +6,7 @@ All of the history is synthetic. Every part number is invented and starts with `
 
 ## Status
 
-Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and how often each part is used on that appliance (0.15). The carry list stops at three parts. Hybrid mode re-ranks that list with a server-side model and keeps this score when the model is unavailable. Samsung, LG, and Whirlpool panel codes win over the generic catalogue. When the top part is below 0.40, the response sets `low_confidence` and the technician page shows a navy warning. On the latest 20% of the history, FixFirst reaches 80.8% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix.
+Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and how often each part is used on that appliance (0.15). The carry list stops at three parts. Hybrid mode asks a server-side model to choose from the full appliance catalogue and keeps this score when the model is unavailable. Samsung, LG, and Whirlpool panel codes win over the generic catalogue. When the top part is below 0.40, the response sets `low_confidence` and the technician page shows a navy warning. On the latest 20% of the history, FixFirst reaches 80.8% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix.
 
 | Piece | Where it stands |
 | --- | --- |
@@ -87,7 +87,7 @@ Update this README in the same commit that changes behavior, commands, data, or 
 
 ## Recent changes
 
-- Hybrid ranking is the default. A server-side model re-ranks the retrieval list, and any failure keeps the deterministic carry list.
+- Hybrid ranking asks the model to choose from the full appliance catalogue. Any failure keeps the deterministic carry list.
 - Dark mode is a charcoal page with separate cards. Sears blue #005B99 stays the banner, buttons, and bars.
 - Symptom text now expands more technician shorthand, including fridg, lkg, and nh. Held-out hit@3 stayed 96.0%. hit@1 moved from 80.5% to 80.8%.
 - The technician page uses Sears navy and white.
