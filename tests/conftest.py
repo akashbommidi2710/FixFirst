@@ -85,6 +85,12 @@ def write_job_csv(path: Path, rows: tuple[dict[str, str], ...] | list[dict[str, 
         writer.writerows(rows)
 
 
+@pytest.fixture(autouse=True)
+def force_deterministic_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pin tests to retrieval. The app default is hybrid, which would call the network."""
+    monkeypatch.setenv("PREDICTOR_MODE", "deterministic")
+
+
 @pytest.fixture
 def anchor_job() -> dict[str, str | None]:
     """A Kenmore refrigerator complaint the sample history has seen."""

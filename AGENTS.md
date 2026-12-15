@@ -6,7 +6,8 @@ from brand, appliance, model number, error code and symptom text.
 
 ## Hard rules
 - Synthetic data only. All part numbers start with MOCK-. Never use or fetch real data.
-- No LLM calls, no network calls at runtime. The predictor is pure Python and deterministic (seed 42).
+- LLM calls are allowed only inside fixfirst/llm_ranker.py, server-side, with a deterministic fallback.
+- The retrieval scorer stays pure Python and deterministic (seed 42). No other network calls at runtime.
 - The API contract in fixfirst/schemas.py is frozen. Do not change it unless the task explicitly says so.
 - Only edit the files your task names. If you need to touch another file, stop and say why.
 - README.md is the exception. Update it in the same commit when behavior, commands, data, or layout change, even if the task did not name it, and say so in the summary.
@@ -20,6 +21,7 @@ from brand, appliance, model number, error code and symptom text.
 - Run API: uvicorn fixfirst.api:app --reload   (UI at http://localhost:8000)
 - Tests: pytest -q
 - Backtest: python eval/backtest.py
+- Default mode is hybrid. Set PREDICTOR_MODE=deterministic to skip the LLM. The backtest stays deterministic unless you pass --mode hybrid.
 
 ## Conventions
 - Type hints everywhere; small pure functions; docstrings on public functions.
