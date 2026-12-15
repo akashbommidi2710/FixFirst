@@ -9,11 +9,18 @@ share of test jobs whose every used part appears in the top 3. The
 Run from the repo root::
 
     python eval/backtest.py
+    python eval/backtest.py --mode hybrid --limit 100
+
+``--mode hybrid`` scores the language-model re-ranker on the first ``--limit``
+test jobs (default 100) and prints that slice beside the deterministic scorer.
+The default mode never calls the model.
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
+import os
 import sys
 import tempfile
 from collections import Counter, defaultdict
@@ -256,6 +263,62 @@ def use_history_file(path: Path, expected_jobs: int) -> Iterator[int]:
             predictor._INDEX = previous_index
 
 
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    """Read ``--mode`` and ``--limit`` for the command-line backtest."""
+    parser = argparse.ArgumentParser(description="Score FixFirst against a most-common-parts baseline.")
+    parser.add_argument(
+        "--mode",
+        choices=("deterministic", "hybrid"),
+        default="deterministic",
+        help="deterministic scores retrieval only. hybrid also re-ranks with the LLM.",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=100,
+        help="How many test jobs the hybrid comparison scores. Default 100 to control cost.",
+    )
+    return parser.parse_args(list(argv) if argv is not None else None)
+
+
+def render_hybrid_comparison(deterministic: Scores, hybrid: Scores, jobs: int) -> str:
+    """Build a deterministic vs hybrid table for the same test jobs."""
+
+    def row(name: str, scores: Scores) -> str:
+        return (
+            f"| {name} | {scores.n} | {_percent(scores.hit1, scores.n)} "
+            f"| {_percent(scores.hit3, scores.n)} | {_percent(scores.ftf, scores.n)} |"
+        )
+
+    lines = [
+        "",
+        (
+            f"Hybrid comparison uses the first {jobs} test jobs so the "
+            "language-model re-ranker stays bounded."
+        ),
+        "Deterministic and hybrid are scored on that same slice.",
+        "",
+        "| Model | Jobs | hit@1 | hit@3 | Simulated first-time-fix |",
+        "|---|---:|---:|---:|---:|",
+        row("Deterministic", deterministic),
+        row("Hybrid", hybrid),
+    ]
+    return "\n".join(lines)
+
+
+def _score_mode(mode: str, rows: Sequence[Mapping[str, str]]) -> dict[str, Scores]:
+    """Score ``rows`` with ``PREDICTOR_MODE`` set to ``mode`` for this call only."""
+    previous = os.environ.get("PREDICTOR_MODE")
+    os.environ["PREDICTOR_MODE"] = mode
+    try:
+        return evaluate(rows, predict_parts)
+    finally:
+        if previous is None:
+            os.environ.pop("PREDICTOR_MODE", None)
+        else:
+            os.environ["PREDICTOR_MODE"] = previous
+
+
 def predict_parts(row: Mapping[str, str]) -> list[str]:
     """Return the part numbers ``predict`` would tell the technician to carry."""
     from fixfirst.predictor import predict
@@ -277,8 +340,11 @@ def _span(rows: Sequence[Mapping[str, str]]) -> tuple[str, str]:
     return min(dates), max(dates)
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> None:
     """Split the history, score FixFirst and the baseline, and write the report."""
+    args = parse_args(argv)
+    if args.limit < 1:
+        raise SystemExit("--limit must be at least 1")
     if not JOBS_PATH.is_file():
         raise SystemExit(f"Missing job history: {JOBS_PATH}")
 
@@ -289,8 +355,18 @@ def main() -> None:
         write_jobs(history_file, history)
         note = f"load_index on the history slice only ({len(history)} jobs)"
         with use_history_file(history_file, expected_jobs=len(history)):
-            fixfirst_scores = evaluate(test, predict_parts)
+            fixfirst_scores = _score_mode("deterministic", test)
             baseline_scores = evaluate(test, ApplianceBaseline(history).predict)
+            hybrid_block = ""
+            if args.mode == "hybrid":
+                sample = test[: args.limit]
+                deterministic_sample = combine(_score_mode("deterministic", sample))
+                hybrid_sample = combine(_score_mode("hybrid", sample))
+                hybrid_block = "\n" + render_hybrid_comparison(
+                    deterministic_sample,
+                    hybrid_sample,
+                    len(sample),
+                )
 
     report = render_report(
         history_count=len(history),
@@ -301,6 +377,7 @@ def main() -> None:
         baseline=baseline_scores,
         index_note=note,
     )
+    report = f"{report}{hybrid_block}"
     print(report)
     REPORT_PATH.write_text(report + "\n", encoding="utf-8")
     print(f"\nWrote {REPORT_PATH}")

@@ -7,11 +7,15 @@ Three signals are mixed for every catalogue part on the appliance:
 * appliance prior (0.15): how often the part was used on that appliance
 
 The TF-IDF index is built once, from ``data/jobs.csv``, with seed 42.
+Hybrid is the default: the top candidates are re-ranked by the server-side
+model, and any failure falls back to this score. Set ``PREDICTOR_MODE=deterministic``
+to skip the model.
 """
 
 from __future__ import annotations
 
 import csv
+import os
 import random
 from collections import defaultdict
 from dataclasses import dataclass
@@ -31,8 +35,13 @@ _ERROR_WEIGHT = 0.40
 _SIMILAR_WEIGHT = 0.45
 _PRIOR_WEIGHT = 0.15
 _NEIGHBOURS = 50
+_CANDIDATE_LIMIT = 8
+_LLM_JOBS = 5
 _FAMILY_WEIGHT = 1.5
 _SEED = 42
+_FALLBACK_NOTE = (
+    " The re-ranker was unavailable, so this is the deterministic carry list."
+)
 
 _EPA_NOTE = "Requires EPA 608-certified technician."
 _GAS_NOTE = "Gas safety check required on arrival."
@@ -46,6 +55,9 @@ class _Job:
     appliance: str
     family: str
     parts: tuple[str, ...]
+    brand: str
+    symptom: str
+    error_code: str
 
 
 @dataclass(frozen=True)
@@ -56,6 +68,7 @@ class _Neighbours:
     boosted: dict[str, float]
     total_weight: float
     count: int
+    top_jobs: tuple[_Job, ...] = ()
 
 
 @dataclass
@@ -106,6 +119,128 @@ def jobs_loaded() -> int:
     return len(load_index().jobs)
 
 
+def _configured_mode() -> str:
+    """Return the scorer for this process. Hybrid is the default.
+
+    ``PREDICTOR_MODE=deterministic`` keeps the retrieval list and makes no
+    model call. Any other value, including an unset variable, uses hybrid.
+    """
+    from dotenv import load_dotenv
+
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+    if os.getenv("PREDICTOR_MODE", "hybrid").strip().lower() == "deterministic":
+        return "deterministic"
+    return "hybrid"
+
+
+def _hybrid_response(
+    *,
+    brand: str,
+    appliance: str,
+    symptom: str,
+    submitted_code: str,
+    family: str,
+    family_matched: bool,
+    code: str | None,
+    fault_name: str | None,
+    neighbours: _Neighbours,
+    error_weights: dict[str, float],
+    prior: dict[str, float],
+    catalogue: tuple[Part, ...],
+    ranked: list[PartPrediction],
+    explanation: str,
+    limit: int,
+) -> PredictResponse:
+    """Re-rank the top candidates, or return the deterministic list with a note."""
+    from fixfirst.llm_ranker import CandidatePart, SimilarJob, rerank, with_safety_notes
+
+    pool = _rank_parts(
+        catalogue,
+        error_weights=error_weights,
+        neighbours=neighbours,
+        prior=prior,
+        code=code,
+        fault_name=fault_name,
+        top_k=_CANDIDATE_LIMIT,
+    )
+    by_number = {part.part_number: part for part in catalogue}
+    candidates = [
+        CandidatePart(
+            part_number=item.part_number,
+            part_name=item.part_name,
+            sealed_system=by_number[item.part_number].sealed_system,
+            gas=by_number[item.part_number].gas,
+        )
+        for item in pool
+        if item.part_number in by_number
+    ]
+    similar_jobs = [
+        SimilarJob(
+            brand=job.brand,
+            symptom=job.symptom,
+            error_code=job.error_code,
+            parts_used=job.parts,
+        )
+        for job in neighbours.top_jobs
+    ]
+    chosen = rerank(
+        symptom=symptom,
+        brand=brand,
+        appliance=appliance,
+        error_code=submitted_code or None,
+        candidates=candidates,
+        similar_jobs=similar_jobs,
+    )
+    if not chosen:
+        return PredictResponse(
+            parts=ranked,
+            explanation=f"{explanation}{_FALLBACK_NOTE}",
+            similar_jobs_count=neighbours.count,
+            model_family_matched=family_matched,
+            predictor_mode="hybrid",
+        )
+    parts = [
+        PartPrediction(
+            part_number=item.part_number,
+            part_name=by_number[item.part_number].part_name,
+            confidence=item.confidence,
+            reason=with_safety_notes(
+                item.reason,
+                sealed_system=by_number[item.part_number].sealed_system,
+                gas=by_number[item.part_number].gas,
+            ),
+        )
+        for item in chosen[:limit]
+        if item.part_number in by_number
+    ]
+    if not parts:
+        return PredictResponse(
+            parts=ranked,
+            explanation=f"{explanation}{_FALLBACK_NOTE}",
+            similar_jobs_count=neighbours.count,
+            model_family_matched=family_matched,
+            predictor_mode="hybrid",
+        )
+    hybrid_explanation = _explanation(
+        brand=brand,
+        appliance=appliance,
+        family=family,
+        family_matched=family_matched,
+        neighbour_count=neighbours.count,
+        code=code,
+        fault_name=fault_name,
+        submitted_code=submitted_code,
+        parts=parts,
+    )
+    return PredictResponse(
+        parts=parts,
+        explanation=hybrid_explanation,
+        similar_jobs_count=neighbours.count,
+        model_family_matched=family_matched,
+        predictor_mode="hybrid",
+    )
+
+
 def predict(
     brand: str,
     appliance: str,
@@ -143,15 +278,19 @@ def predict(
         family,
         family_matched,
     )
+    limit = max(0, top_k)
+    prior = index.prior.get(appliance_key, {})
+    catalogue = _candidates(appliance_key)
     ranked = _rank_parts(
-        _candidates(appliance_key),
+        catalogue,
         error_weights=error_weights,
         neighbours=neighbours,
-        prior=index.prior.get(appliance_key, {}),
+        prior=prior,
         code=code,
         fault_name=fault_name,
-        top_k=max(0, top_k),
+        top_k=limit,
     )
+    submitted_code = (error_code or "").strip()
     explanation = _explanation(
         brand=brand.strip(),
         appliance=appliance_key,
@@ -160,14 +299,33 @@ def predict(
         neighbour_count=neighbours.count,
         code=code,
         fault_name=fault_name,
-        submitted_code=(error_code or "").strip(),
+        submitted_code=submitted_code,
         parts=ranked,
     )
-    return PredictResponse(
-        parts=ranked,
+    if _configured_mode() != "hybrid":
+        return PredictResponse(
+            parts=ranked,
+            explanation=explanation,
+            similar_jobs_count=neighbours.count,
+            model_family_matched=family_matched,
+            predictor_mode="deterministic",
+        )
+    return _hybrid_response(
+        brand=brand.strip(),
+        appliance=appliance_key,
+        symptom=symptom,
+        submitted_code=submitted_code,
+        family=family,
+        family_matched=family_matched,
+        code=code,
+        fault_name=fault_name,
+        neighbours=neighbours,
+        error_weights=error_weights,
+        prior=prior,
+        catalogue=catalogue,
+        ranked=ranked,
         explanation=explanation,
-        similar_jobs_count=neighbours.count,
-        model_family_matched=family_matched,
+        limit=limit,
     )
 
 
@@ -185,6 +343,9 @@ def _build_index(path: Path) -> _Index:
                     parts=tuple(
                         part.strip() for part in row["parts_used"].split(";") if part.strip()
                     ),
+                    brand=row.get("brand", "").strip(),
+                    symptom=row.get("symptom", "").strip(),
+                    error_code=row.get("error_code", "").strip(),
                 )
             )
             symptoms.append(normalise_symptom(row["symptom"]))
@@ -294,11 +455,13 @@ def _similar_jobs(
         for part_number in job.parts:
             support[part_number] += 1
             boosted[part_number] += weight
+    top_jobs = tuple(index.jobs[rows[position]] for position in chosen[:_LLM_JOBS])
     return _Neighbours(
         support=dict(support),
         boosted=dict(boosted),
         total_weight=total_weight,
         count=len(chosen),
+        top_jobs=top_jobs,
     )
 
 
