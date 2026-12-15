@@ -7,9 +7,9 @@ Three signals are mixed for every catalogue part on the appliance:
 * appliance prior (0.15): how often the part was used on that appliance
 
 The TF-IDF index is built once, from ``data/jobs.csv``, with seed 42.
-Hybrid is the default: the top candidates are re-ranked by the server-side
-model, and any failure falls back to this score. Set ``PREDICTOR_MODE=deterministic``
-to skip the model.
+Hybrid is the default: the model chooses up to three parts from the full
+appliance catalogue. Any failure falls back to this score. Set
+``PREDICTOR_MODE=deterministic`` to skip the model.
 """
 
 from __future__ import annotations
@@ -25,7 +25,13 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-from fixfirst.catalog import APPLIANCES, Fault, Part, fault_for_error_code, faults_for_appliance
+from fixfirst.catalog import (
+    APPLIANCES,
+    ErrorCodeMatch,
+    Part,
+    faults_for_appliance,
+    resolve_error_code,
+)
 from fixfirst.schemas import PartPrediction, PredictResponse
 from fixfirst.text import normalise_symptom
 
@@ -35,7 +41,6 @@ _ERROR_WEIGHT = 0.40
 _SIMILAR_WEIGHT = 0.45
 _PRIOR_WEIGHT = 0.15
 _NEIGHBOURS = 50
-_CANDIDATE_LIMIT = 8
 _LLM_JOBS = 5
 _FAMILY_WEIGHT = 1.5
 _SEED = 42
@@ -45,6 +50,10 @@ _FALLBACK_NOTE = (
 
 _EPA_NOTE = "Requires EPA 608-certified technician."
 _GAS_NOTE = "Gas safety check required on arrival."
+_LOW_CONFIDENCE_BELOW = 0.40
+_LOW_CONFIDENCE_NOTE = (
+    "Low confidence: call the customer to confirm symptoms before dispatch."
+)
 
 
 @dataclass(frozen=True)
@@ -133,111 +142,25 @@ def _configured_mode() -> str:
     return "hybrid"
 
 
-def _hybrid_response(
+def _finish(
     *,
-    brand: str,
-    appliance: str,
-    symptom: str,
-    submitted_code: str,
-    family: str,
-    family_matched: bool,
-    code: str | None,
-    fault_name: str | None,
-    neighbours: _Neighbours,
-    error_weights: dict[str, float],
-    prior: dict[str, float],
-    catalogue: tuple[Part, ...],
-    ranked: list[PartPrediction],
+    parts: list[PartPrediction],
     explanation: str,
-    limit: int,
+    similar_jobs_count: int,
+    model_family_matched: bool,
+    predictor_mode: str,
 ) -> PredictResponse:
-    """Re-rank the top candidates, or return the deterministic list with a note."""
-    from fixfirst.llm_ranker import CandidatePart, SimilarJob, rerank, with_safety_notes
-
-    pool = _rank_parts(
-        catalogue,
-        error_weights=error_weights,
-        neighbours=neighbours,
-        prior=prior,
-        code=code,
-        fault_name=fault_name,
-        top_k=_CANDIDATE_LIMIT,
-    )
-    by_number = {part.part_number: part for part in catalogue}
-    candidates = [
-        CandidatePart(
-            part_number=item.part_number,
-            part_name=item.part_name,
-            sealed_system=by_number[item.part_number].sealed_system,
-            gas=by_number[item.part_number].gas,
-        )
-        for item in pool
-        if item.part_number in by_number
-    ]
-    similar_jobs = [
-        SimilarJob(
-            brand=job.brand,
-            symptom=job.symptom,
-            error_code=job.error_code,
-            parts_used=job.parts,
-        )
-        for job in neighbours.top_jobs
-    ]
-    chosen = rerank(
-        symptom=symptom,
-        brand=brand,
-        appliance=appliance,
-        error_code=submitted_code or None,
-        candidates=candidates,
-        similar_jobs=similar_jobs,
-    )
-    if not chosen:
-        return PredictResponse(
-            parts=ranked,
-            explanation=f"{explanation}{_FALLBACK_NOTE}",
-            similar_jobs_count=neighbours.count,
-            model_family_matched=family_matched,
-            predictor_mode="hybrid",
-        )
-    parts = [
-        PartPrediction(
-            part_number=item.part_number,
-            part_name=by_number[item.part_number].part_name,
-            confidence=item.confidence,
-            reason=with_safety_notes(
-                item.reason,
-                sealed_system=by_number[item.part_number].sealed_system,
-                gas=by_number[item.part_number].gas,
-            ),
-        )
-        for item in chosen[:limit]
-        if item.part_number in by_number
-    ]
-    if not parts:
-        return PredictResponse(
-            parts=ranked,
-            explanation=f"{explanation}{_FALLBACK_NOTE}",
-            similar_jobs_count=neighbours.count,
-            model_family_matched=family_matched,
-            predictor_mode="hybrid",
-        )
-    hybrid_explanation = _explanation(
-        brand=brand,
-        appliance=appliance,
-        family=family,
-        family_matched=family_matched,
-        neighbour_count=neighbours.count,
-        code=code,
-        fault_name=fault_name,
-        submitted_code=submitted_code,
-        parts=parts,
-    )
+    """Attach the low-confidence note and the mode the caller actually used."""
+    low_confidence = _is_low_confidence(parts)
+    if low_confidence:
+        explanation = f"{explanation} {_LOW_CONFIDENCE_NOTE}"
     return PredictResponse(
         parts=parts,
-        explanation=hybrid_explanation,
-        similar_jobs_count=neighbours.count,
-        model_family_matched=family_matched,
-        predictor_mode="hybrid",
+        explanation=explanation,
+        similar_jobs_count=similar_jobs_count,
+        model_family_matched=model_family_matched,
+        low_confidence=low_confidence,
+        predictor_mode=predictor_mode,
     )
 
 
@@ -270,7 +193,9 @@ def predict(
     index = load_index()
     family = model_family(model_number)
     family_matched = family in index.families_for_appliance.get(appliance_key, frozenset())
-    error_weights, code, fault_name = _error_signal(error_code, appliance_key)
+    error_weights, match = _error_signal(error_code, brand, appliance_key)
+    code = match.code if match is not None else None
+    fault_name = match.fault.fault_id.replace("_", " ") if match is not None else None
     neighbours = _similar_jobs(
         index,
         appliance_key,
@@ -281,6 +206,9 @@ def predict(
     limit = max(0, top_k)
     prior = index.prior.get(appliance_key, {})
     catalogue = _candidates(appliance_key)
+    match_source = match.source if match is not None else None
+    brand_label = match.brand if match is not None and match.brand else brand.strip()
+    submitted_code = (error_code or "").strip()
     ranked = _rank_parts(
         catalogue,
         error_weights=error_weights,
@@ -288,9 +216,10 @@ def predict(
         prior=prior,
         code=code,
         fault_name=fault_name,
+        match_source=match_source,
+        brand_label=brand_label,
         top_k=limit,
     )
-    submitted_code = (error_code or "").strip()
     explanation = _explanation(
         brand=brand.strip(),
         appliance=appliance_key,
@@ -299,11 +228,13 @@ def predict(
         neighbour_count=neighbours.count,
         code=code,
         fault_name=fault_name,
+        match_source=match_source,
+        brand_label=brand_label,
         submitted_code=submitted_code,
         parts=ranked,
     )
     if _configured_mode() != "hybrid":
-        return PredictResponse(
+        return _finish(
             parts=ranked,
             explanation=explanation,
             similar_jobs_count=neighbours.count,
@@ -315,17 +246,91 @@ def predict(
         appliance=appliance_key,
         symptom=symptom,
         submitted_code=submitted_code,
-        family=family,
         family_matched=family_matched,
-        code=code,
-        fault_name=fault_name,
         neighbours=neighbours,
-        error_weights=error_weights,
-        prior=prior,
         catalogue=catalogue,
         ranked=ranked,
         explanation=explanation,
         limit=limit,
+    )
+
+
+def _hybrid_response(
+    *,
+    brand: str,
+    appliance: str,
+    symptom: str,
+    submitted_code: str,
+    family_matched: bool,
+    neighbours: _Neighbours,
+    catalogue: tuple[Part, ...],
+    ranked: list[PartPrediction],
+    explanation: str,
+    limit: int,
+) -> PredictResponse:
+    """Let the model choose from the appliance catalogue, or keep the search list."""
+    from fixfirst.llm_ranker import CandidatePart, rerank, with_safety_notes
+
+    by_number = {part.part_number: part for part in catalogue}
+    candidates = [
+        CandidatePart(
+            part_number=part.part_number,
+            part_name=part.part_name,
+            sealed_system=part.sealed_system,
+            gas=part.gas,
+        )
+        for part in catalogue
+    ]
+    chosen = rerank(
+        symptom=symptom,
+        brand=brand,
+        appliance=appliance,
+        error_code=submitted_code or None,
+        candidates=candidates,
+        similar_jobs=[],
+    )
+    if not chosen:
+        return _finish(
+            parts=ranked,
+            explanation=f"{explanation}{_FALLBACK_NOTE}",
+            similar_jobs_count=neighbours.count,
+            model_family_matched=family_matched,
+            predictor_mode="hybrid",
+        )
+    parts = [
+        PartPrediction(
+            part_number=item.part_number,
+            part_name=by_number[item.part_number].part_name,
+            confidence=item.confidence,
+            reason=with_safety_notes(
+                item.reason,
+                sealed_system=by_number[item.part_number].sealed_system,
+                gas=by_number[item.part_number].gas,
+            ),
+        )
+        for item in chosen[:limit]
+        if item.part_number in by_number
+    ]
+    if not parts:
+        return _finish(
+            parts=ranked,
+            explanation=f"{explanation}{_FALLBACK_NOTE}",
+            similar_jobs_count=neighbours.count,
+            model_family_matched=family_matched,
+            predictor_mode="hybrid",
+        )
+    hybrid_explanation = _model_explanation(
+        brand=brand,
+        appliance=appliance,
+        submitted_code=submitted_code,
+        parts=parts,
+    )
+    return _finish(
+        parts=parts,
+        explanation=hybrid_explanation,
+        similar_jobs_count=neighbours.count,
+        model_family_matched=family_matched,
+        predictor_mode="hybrid",
     )
 
 
@@ -392,6 +397,16 @@ def _build_index(path: Path) -> _Index:
     )
 
 
+def _is_low_confidence(parts: list[PartPrediction]) -> bool:
+    """True when the strongest part is below 0.40.
+
+    An empty carry list has no top part, so it is not flagged.
+    """
+    if not parts:
+        return False
+    return parts[0].confidence < _LOW_CONFIDENCE_BELOW
+
+
 def _candidates(appliance: str) -> tuple[Part, ...]:
     """Return each catalogue part for an appliance once, in part-number order."""
     found: dict[str, Part] = {}
@@ -403,21 +418,22 @@ def _candidates(appliance: str) -> tuple[Part, ...]:
 
 def _error_signal(
     error_code: str | None,
+    brand: str,
     appliance: str,
-) -> tuple[dict[str, float], str | None, str | None]:
-    """Return part weights, the display code, and a plain-English fault name.
+) -> tuple[dict[str, float], ErrorCodeMatch | None]:
+    """Return part weights and the code match, brand-specific first.
 
     Unknown codes, blank codes, and codes that belong to another appliance
     contribute no weight.
     """
     submitted = (error_code or "").strip()
     if not submitted:
-        return {}, None, None
-    fault: Fault | None = fault_for_error_code(submitted)
-    if fault is None or fault.appliance != appliance:
-        return {}, None, None
-    weights = {item.part.part_number: item.weight for item in fault.parts}
-    return weights, submitted.upper(), fault.fault_id.replace("_", " ")
+        return {}, None
+    match = resolve_error_code(submitted, brand, appliance)
+    if match is None:
+        return {}, None
+    weights = {item.part.part_number: item.weight for item in match.fault.parts}
+    return weights, match
 
 
 def _similar_jobs(
@@ -473,6 +489,8 @@ def _rank_parts(
     prior: dict[str, float],
     code: str | None,
     fault_name: str | None,
+    match_source: str | None,
+    brand_label: str,
     top_k: int,
 ) -> list[PartPrediction]:
     """Mix the three signals and return the strongest parts."""
@@ -503,6 +521,8 @@ def _rank_parts(
                 part,
                 code=code,
                 fault_name=fault_name,
+                match_source=match_source,
+                brand_label=brand_label,
                 on_fault=part.part_number in error_weights,
                 used_in=used_in,
                 neighbour_count=neighbours.count,
@@ -513,23 +533,30 @@ def _rank_parts(
     ]
 
 
+def _code_clause(brand_label: str, code: str, fault_name: str, match_source: str | None) -> str:
+    """Name the brand when the brand map matched, otherwise the generic map."""
+    if match_source == "brand" and brand_label:
+        return f"{brand_label} code {code} points to {fault_name}"
+    return f"Generic code {code} points to {fault_name}"
+
+
 def _reason(
     part: Part,
     *,
     code: str | None,
     fault_name: str | None,
+    match_source: str | None,
+    brand_label: str,
     on_fault: bool,
     used_in: int,
     neighbour_count: int,
 ) -> str:
     """Cite the error code or the similar-job count, then any safety note."""
     if code and fault_name and on_fault and neighbour_count:
-        text = (
-            f"Error code {code} points to {fault_name}; "
-            f"used in {used_in} of {neighbour_count} similar past jobs."
-        )
+        clause = _code_clause(brand_label, code, fault_name, match_source)
+        text = f"{clause}; used in {used_in} of {neighbour_count} similar past jobs."
     elif code and fault_name and on_fault:
-        text = f"Error code {code} points to {fault_name}."
+        text = f"{_code_clause(brand_label, code, fault_name, match_source)}."
     elif neighbour_count:
         text = f"Used in {used_in} of {neighbour_count} similar past jobs."
     else:
@@ -541,6 +568,32 @@ def _reason(
     return text
 
 
+def _model_explanation(
+    *,
+    brand: str,
+    appliance: str,
+    submitted_code: str,
+    parts: list[PartPrediction],
+) -> str:
+    """Explain a carry list the model chose from the appliance catalogue."""
+    label = f"{brand} {appliance}".strip() if brand else appliance
+    names = _join_names([part.part_name for part in parts])
+    if names:
+        lead = f"Carry {names} for this {label}."
+    else:
+        lead = f"No parts stood out for this {label}."
+    if submitted_code:
+        detail = (
+            f" The model chose these from the {appliance} catalogue "
+            f"for this symptom and error code {submitted_code.upper()}."
+        )
+    else:
+        detail = (
+            f" The model chose these from the {appliance} catalogue for this symptom."
+        )
+    return f"{lead}{detail}"
+
+
 def _explanation(
     *,
     brand: str,
@@ -550,6 +603,8 @@ def _explanation(
     neighbour_count: int,
     code: str | None,
     fault_name: str | None,
+    match_source: str | None,
+    brand_label: str,
     submitted_code: str,
     parts: list[PartPrediction],
 ) -> str:
@@ -578,7 +633,7 @@ def _explanation(
         compared = " There were no similar past jobs for this appliance."
 
     if code and fault_name:
-        evidence = f" Error code {code} points to {fault_name}."
+        evidence = f" {_code_clause(brand_label, code, fault_name, match_source)}."
     elif submitted_code:
         evidence = (
             f" Error code {submitted_code.upper()} is not one this {appliance} uses, "
