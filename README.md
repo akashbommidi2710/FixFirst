@@ -14,7 +14,7 @@ Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and h
 | Job history | 2,000 closed jobs in `data/jobs.csv` |
 | Predict contract | `fixfirst/schemas.py`, including `low_confidence` |
 | Scoring | Live in `fixfirst/predictor.py`, brand codes preferred |
-| HTTP service | `fixfirst/api.py`, navy and white technician page |
+| HTTP service | `fixfirst/api.py`, navy and white page with a light and dark toggle |
 | Tests and backtest | `tests/` and `eval/backtest.py` |
 
 ## Layout
@@ -24,7 +24,7 @@ Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and h
 - `fixfirst/predictor.py` scores the carry list.
 - `fixfirst/text.py` normalises symptom text before matching.
 - `fixfirst/api.py` serves `/predict`, `/health`, and the technician page.
-- `ui/index.html` is the technician page.
+- `ui/index.html` is the technician page, in Sears navy and white, with a light and dark toggle.
 - `data/generate_mock.py` writes the job history.
 - `data/jobs.csv` is the committed history of 2,000 jobs.
 - `tests/` covers scoring, brand codes, the low-confidence flag, text, the HTTP service, and the backtest.
@@ -86,6 +86,7 @@ Update this README in the same commit that changes behavior, commands, data, or 
 
 ## Recent changes
 
+- The technician page keeps Sears navy and white, and adds a light and dark toggle. The choice is remembered in the browser.
 - Symptom text now expands more technician shorthand, including fridg, lkg, and nh. Held-out hit@3 stayed 96.0%. hit@1 moved from 80.5% to 80.8%.
 - The technician page uses Sears navy and white.
 - README status now describes brand-specific codes and the low-confidence warning together.

@@ -1,4 +1,4 @@
-"""The technician page uses Sears navy and white."""
+"""The technician page is Sears navy and white, with a theme toggle."""
 
 from __future__ import annotations
 
@@ -8,10 +8,20 @@ PAGE = Path(__file__).resolve().parents[1] / "ui" / "index.html"
 
 
 def test_page_uses_sears_navy_and_white() -> None:
-    """The banner, buttons, and page surface stay in the Sears palette."""
+    """Light mode keeps the navy banner and white panels."""
     html = PAGE.read_text(encoding="utf-8")
     assert "--navy: #00205b" in html
     assert "--on-navy: #ffffff" in html
     assert "--panel: #ffffff" in html
     assert "var(--amber)" not in html
     assert "font-size: 16px" in html
+
+
+def test_page_has_a_light_and_dark_toggle() -> None:
+    """Light and dark are both available, and the choice is stored."""
+    html = PAGE.read_text(encoding="utf-8")
+    assert 'id="theme-light"' in html
+    assert 'id="theme-dark"' in html
+    assert "fixfirst-theme" in html
+    assert "data-theme" in html
+    assert "low-confidence" in html

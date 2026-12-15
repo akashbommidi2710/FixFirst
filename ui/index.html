@@ -4,8 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FixFirst · Parts Predictor</title>
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem("fixfirst-theme"); } catch (e) { saved = null; }
+      var theme = saved === "light" || saved === "dark"
+        ? saved
+        : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
   <style>
-    :root {
+    :root,
+    html[data-theme="light"] {
+      color-scheme: light;
       --bg: #f4f7fb;
       --panel: #ffffff;
       --ink: #10203f;
@@ -23,11 +35,29 @@
       --banner-sub: #d6e2f5;
     }
 
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #00102a;
+      --panel: #00205b;
+      --ink: #ffffff;
+      --ink-soft: #c5d4ea;
+      --line: #3a5680;
+      --line-strong: #2c4a72;
+      --navy: #ffffff;
+      --on-navy: #00205b;
+      --field: #001a40;
+      --danger: #ffb4a8;
+      --note-bg: #001a40;
+      --note-ink: #ffffff;
+      --part: #00183a;
+      --chip: #1a3d6e;
+      --banner-sub: #c5d4ea;
+    }
+
     * { box-sizing: border-box; }
 
     html {
       font-size: 16px;
-      color-scheme: light;
     }
 
     body {
@@ -62,21 +92,49 @@
     }
 
     .banner {
-      background: var(--navy);
-      color: var(--on-navy);
+      background: #00205b;
+      color: #ffffff;
       margin-bottom: 1rem;
     }
 
     .banner-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
       padding-top: 0.85rem;
       padding-bottom: 0.85rem;
     }
 
-    .banner .tagline { color: var(--banner-sub); }
+    .banner .tagline { color: #d6e2f5; }
 
     .banner .mark {
-      background: var(--on-navy);
-      color: var(--navy);
+      background: #ffffff;
+      color: #00205b;
+    }
+
+    .theme-switch {
+      display: inline-flex;
+      flex: 0 0 auto;
+      padding: 0.15rem;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      border-radius: 999px;
+    }
+
+    .theme-switch button {
+      border: 0;
+      background: transparent;
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 0.28rem 0.7rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .theme-switch button[aria-pressed="true"] {
+      background: #ffffff;
+      color: #00205b;
     }
 
     .lockup {
@@ -484,6 +542,10 @@
           <p class="tagline">Which parts to carry before the truck rolls.</p>
         </div>
       </div>
+      <div class="theme-switch" role="group" aria-label="Color theme">
+        <button type="button" id="theme-light" aria-pressed="true">Light</button>
+        <button type="button" id="theme-dark" aria-pressed="false">Dark</button>
+      </div>
     </div>
   </header>
   <div class="wrap">
@@ -871,6 +933,22 @@
         exampleRoot.appendChild(button);
         exampleButtons.push(button);
       });
+
+      var themeButtons = {
+        light: document.getElementById("theme-light"),
+        dark: document.getElementById("theme-dark")
+      };
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        themeButtons.light.setAttribute("aria-pressed", theme === "light" ? "true" : "false");
+        themeButtons.dark.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+        try { localStorage.setItem("fixfirst-theme", theme); } catch (e) { /* keep the choice for this visit */ }
+      }
+
+      themeButtons.light.addEventListener("click", function () { applyTheme("light"); });
+      themeButtons.dark.addEventListener("click", function () { applyTheme("dark"); });
+      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
 
       form.addEventListener("submit", onSubmit);
       form.addEventListener("input", onFormInput);
