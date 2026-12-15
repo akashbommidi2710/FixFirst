@@ -419,6 +419,16 @@
       color: var(--note-ink);
     }
 
+    .low-confidence {
+      display: inline-block;
+      margin: 0 0 0.75rem;
+      padding: 0.45rem 0.8rem;
+      background: var(--amber);
+      color: var(--amber-ink);
+      font-weight: 800;
+      border-radius: 999px;
+    }
+
     .noscript {
       margin: 0 0 1rem;
       padding: 0.8rem 1rem;
@@ -629,6 +639,16 @@
         hasResult = true;
         setCount(parts.length === 1 ? "1 part" : parts.length + " parts");
         resultsBody.replaceChildren();
+
+        if (data.low_confidence === true) {
+          var badge = el(
+            "p",
+            "low-confidence",
+            "Low confidence: call the customer to confirm symptoms before dispatch."
+          );
+          badge.setAttribute("role", "status");
+          resultsBody.appendChild(badge);
+        }
 
         if (!parts.length) {
           resultsBody.appendChild(el("p", "empty-parts", "No parts came back for this job."));
