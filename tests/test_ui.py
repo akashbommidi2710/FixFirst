@@ -17,6 +17,9 @@ def test_page_uses_sears_navy_and_white() -> None:
     assert "--panel: #ffffff" in html
     assert "var(--amber)" not in html
     assert "font-size: 16px" in html
+    assert "grid-template-columns: 1fr" in html
+    assert "@media (min-width: 900px)" in html
+    assert "safe-area-inset" in html
 
 
 def test_page_has_a_light_and_dark_toggle() -> None:
