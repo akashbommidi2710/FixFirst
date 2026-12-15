@@ -26,6 +26,7 @@
       --line-strong: #e6ebf1;
       --navy: #005b99;
       --on-navy: #ffffff;
+      --accent-ink: #005b99;
       --field: #ffffff;
       --danger: #b7231d;
       --note-bg: #eef3fb;
@@ -37,21 +38,22 @@
 
     html[data-theme="dark"] {
       color-scheme: dark;
-      --bg: #003d66;
-      --panel: #005b99;
-      --ink: #ffffff;
-      --ink-soft: #e6f2f8;
-      --line: #2a7eb0;
-      --line-strong: #1f6a96;
-      --navy: #ffffff;
-      --on-navy: #005b99;
-      --field: #004a7a;
+      --bg: #0e1520;
+      --panel: #172433;
+      --ink: #f4f7fb;
+      --ink-soft: #b7c4d4;
+      --line: #2c3e54;
+      --line-strong: #243448;
+      --navy: #005b99;
+      --on-navy: #ffffff;
+      --accent-ink: #8ec4ea;
+      --field: #101a28;
       --danger: #ffb4a8;
-      --note-bg: #004a7a;
-      --note-ink: #ffffff;
-      --part: #004e84;
-      --chip: #1a6fa3;
-      --banner-sub: #c5d4ea;
+      --note-bg: #132033;
+      --note-ink: #d6e8f5;
+      --part: #121c2c;
+      --chip: #243448;
+      --banner-sub: #d6e2f5;
     }
 
     * { box-sizing: border-box; }
@@ -384,7 +386,7 @@
     .status-error .status-title { color: var(--danger); }
 
     .status-loading .status-title,
-    .status-ready .status-title { color: var(--navy); }
+    .status-ready .status-title { color: var(--accent-ink); }
 
     .spinner {
       width: 1.5rem;
@@ -447,7 +449,7 @@
     .part-number {
       margin: 0.12rem 0 0;
       font-family: Consolas, "Cascadia Mono", ui-monospace, monospace;
-      color: var(--navy);
+      color: var(--accent-ink);
       letter-spacing: 0.02em;
       overflow-wrap: anywhere;
     }
@@ -457,7 +459,7 @@
       font-size: 1.15rem;
       font-weight: 500;
       font-variant-numeric: tabular-nums;
-      color: var(--navy);
+      color: var(--accent-ink);
       white-space: nowrap;
     }
 

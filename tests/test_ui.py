@@ -30,6 +30,9 @@ def test_page_has_a_light_and_dark_toggle() -> None:
     assert "fixfirst-theme" in html
     assert "data-theme" in html
     assert "low-confidence" in html
+    assert "--bg: #0e1520" in html
+    assert "--panel: #172433" in html
+    assert "--bg: #003d66" not in html
     assert '<select id="model-number"' in html
     assert '<select id="error-code"' in html
     assert "WRX735SDHZ" in html
