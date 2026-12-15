@@ -6,28 +6,28 @@ All of the history is synthetic. Every part number is invented and starts with `
 
 ## Status
 
-The catalogue, the job history, the predict contract, and scoring are in the tree. Scoring mixes the error code (0.40), similar past jobs (0.45), and how often each part is used on that appliance (0.15). The carry list stops at three parts. On the latest 20% of the history, FixFirst reaches 80.5% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix.
+Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and how often each part is used on that appliance (0.15). The carry list stops at three parts. Samsung, LG, and Whirlpool panel codes win over the generic catalogue. When the top part is below 0.40, the response sets `low_confidence` and the technician page shows an amber warning. On the latest 20% of the history, FixFirst reaches 80.5% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix.
 
 | Piece | Where it stands |
 | --- | --- |
 | Fault catalogue | 30 faults and 40 `MOCK-` parts in `fixfirst/catalog.py` |
 | Job history | 2,000 closed jobs in `data/jobs.csv` |
-| Predict contract | Frozen models in `fixfirst/schemas.py` |
-| Scoring | Live in `fixfirst/predictor.py` |
-| HTTP service | `fixfirst/api.py`, technician page in `ui/index.html` |
+| Predict contract | `fixfirst/schemas.py`, including `low_confidence` |
+| Scoring | Live in `fixfirst/predictor.py`, brand codes preferred |
+| HTTP service | `fixfirst/api.py`, amber warning on `ui/index.html` |
 | Tests and backtest | `tests/` and `eval/backtest.py` |
 
 ## Layout
 
 - `fixfirst/catalog.py` holds the faults, parts, and error codes.
-- `fixfirst/schemas.py` holds the frozen request and response models.
+- `fixfirst/schemas.py` holds the request and response models, including `low_confidence`.
 - `fixfirst/predictor.py` scores the carry list.
 - `fixfirst/text.py` normalises symptom text before matching.
 - `fixfirst/api.py` serves `/predict`, `/health`, and the technician page.
 - `ui/index.html` is the technician page.
 - `data/generate_mock.py` writes the job history.
 - `data/jobs.csv` is the committed history of 2,000 jobs.
-- `tests/` covers scoring, text, the HTTP service, and the backtest.
+- `tests/` covers scoring, brand codes, the low-confidence flag, text, the HTTP service, and the backtest.
 - `eval/backtest.py` scores FixFirst against a most-common-parts baseline.
 - `requirements.txt` lists FastAPI, Uvicorn, Pydantic v2, scikit-learn, pytest, and httpx.
 
@@ -57,10 +57,10 @@ About 40% of jobs leave the error code blank. About 70% were fixed on the first 
 
 Samsung, LG, and Whirlpool each have at least two panel codes per appliance. A Samsung washer that will not drain shows `5C`, and an LG washer with the same fault shows `OE`. Any other brand, or a code the brand does not list, falls back to the generic catalogue code. The reason names which map matched.
 
-Three parts carry an extra safety note on the reason:
+Three parts add a safety note on the reason:
 
-- `MOCK-RF-1011` Compressor is a sealed-system part. Its reason must include "Requires EPA 608-certified technician".
-- `MOCK-DR-2220` Gas valve coil kit, `MOCK-RG-3001` Oven igniter, and `MOCK-RG-3030` Surface burner igniter are gas parts. Their reasons must include "Gas safety check required on arrival".
+- `MOCK-RF-1011` Compressor is a sealed-system part. Its reason includes "Requires EPA 608-certified technician".
+- `MOCK-DR-2220` Gas valve coil kit, `MOCK-RG-3001` Oven igniter, and `MOCK-RG-3030` Surface burner igniter are gas parts. Their reasons include "Gas safety check required on arrival".
 
 ## Predict contract
 
@@ -86,6 +86,7 @@ Update this README in the same commit that changes behavior, commands, data, or 
 
 ## Recent changes
 
+- README status now describes brand-specific codes and the low-confidence warning together.
 - Predictions now include `low_confidence`. It is true when the top part is below 0.40, and the technician page shows an amber warning.
 - Samsung, LG, and Whirlpool have their own error codes, and other codes still use the generic catalogue. The predict contract is unchanged. Held-out hit@3 stayed 96.0%.
 - Scoring, the HTTP service, tests, and the backtest are in the tree. The predict contract is unchanged. On 400 held-out jobs, FixFirst hit@1 is 80.5%, hit@3 is 96.0%, and simulated first-time-fix is 94.5%.
