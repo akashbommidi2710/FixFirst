@@ -55,6 +55,8 @@ The history uses Kenmore, Whirlpool, LG, Samsung, GE, and Frigidaire. A model nu
 
 About 40% of jobs leave the error code blank. About 70% were fixed on the first visit. Symptom text includes shorthand and small typos, so later matching has to tolerate a messy complaint.
 
+Samsung, LG, and Whirlpool each have at least two panel codes per appliance. A Samsung washer that will not drain shows `5C`, and an LG washer with the same fault shows `OE`. Any other brand, or a code the brand does not list, falls back to the generic catalogue code. The reason names which map matched.
+
 Three parts carry an extra safety note on the reason:
 
 - `MOCK-RF-1011` Compressor is a sealed-system part. Its reason must include "Requires EPA 608-certified technician".
@@ -83,6 +85,7 @@ Update this README in the same commit that changes behavior, commands, data, or 
 
 ## Recent changes
 
+- Samsung, LG, and Whirlpool have their own error codes, and other codes still use the generic catalogue. The predict contract is unchanged. Held-out hit@3 stayed 96.0%.
 - Scoring, the HTTP service, tests, and the backtest are in the tree. The predict contract is unchanged. On 400 held-out jobs, FixFirst hit@1 is 80.5%, hit@3 is 96.0%, and simulated first-time-fix is 94.5%.
 - README now describes the current tree, and later commits keep it up to date.
 - Catalogue, 2,000-job history, and the frozen predict contract. Scoring is still a stub.
