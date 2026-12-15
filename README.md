@@ -6,30 +6,31 @@ All of the history is synthetic. Every part number is invented and starts with `
 
 ## Status
 
-Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and how often each part is used on that appliance (0.15). The carry list stops at three parts. Hybrid mode asks a server-side model to choose from the full appliance catalogue and keeps this score when the model is unavailable. Samsung, LG, and Whirlpool panel codes win over the generic catalogue. When the top part is below 0.40, the response sets `low_confidence` and the technician page shows a navy warning. On the latest 20% of the history, FixFirst reaches 80.8% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix.
+Scoring is live. It mixes the error code (0.40), similar past jobs (0.45), and how often each part is used on that appliance (0.15). The carry list stops at three parts. Hybrid mode asks a server-side model to choose from the full appliance catalogue and keeps this score when the model is unavailable. Samsung, LG, and Whirlpool panel codes win over the generic catalogue. When the top part is below 0.40, the response sets `low_confidence` and the technician page shows that note on a `#005B99` badge. On the latest 20% of the history, FixFirst reaches 80.8% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix.
 
 | Piece | Where it stands |
 | --- | --- |
 | Fault catalogue | 30 faults and 40 `MOCK-` parts in `fixfirst/catalog.py` |
 | Job history | 2,000 closed jobs in `data/jobs.csv` |
-| Predict contract | `fixfirst/schemas.py`, including `low_confidence` |
-| Scoring | Live in `fixfirst/predictor.py`, brand codes preferred |
-| HTTP service | `fixfirst/api.py`, navy and white page with a light and dark toggle |
+| Predict contract | `fixfirst/schemas.py`, including `low_confidence` and `predictor_mode` |
+| Scoring | Retrieval in `fixfirst/predictor.py`. Hybrid asks the model to choose from the full catalogue |
+| HTTP service | `fixfirst/api.py`. Phone-first page in Sears blue `#005B99`, with a charcoal dark mode |
 | Tests and backtest | `tests/` and `eval/backtest.py` |
 
 ## Layout
 
 - `fixfirst/catalog.py` holds the faults, parts, and error codes.
 - `fixfirst/schemas.py` holds the request and response models, including `low_confidence`.
-- `fixfirst/predictor.py` scores the carry list.
+- `fixfirst/predictor.py` scores the carry list and, in hybrid mode, asks the model to choose.
+- `fixfirst/llm_ranker.py` is the only place that calls the model.
 - `fixfirst/text.py` normalises symptom text before matching.
 - `fixfirst/api.py` serves `/predict`, `/health`, and the technician page.
-- `ui/index.html` is the technician page, in Sears navy and white, with a light and dark toggle.
+- `ui/index.html` is the phone-first technician page. Light mode is white with Sears blue `#005B99`. Dark mode is charcoal, and the same blue stays on the banner, buttons, and bars.
 - `data/generate_mock.py` writes the job history.
 - `data/jobs.csv` is the committed history of 2,000 jobs.
-- `tests/` covers scoring, brand codes, the low-confidence flag, text, the HTTP service, and the backtest.
-- `eval/backtest.py` scores FixFirst against a most-common-parts baseline.
-- `requirements.txt` lists FastAPI, Uvicorn, Pydantic v2, scikit-learn, pytest, and httpx.
+- `tests/` covers scoring, the model client, brand codes, the low-confidence flag, text, the page, and the backtest.
+- `eval/backtest.py` scores FixFirst against a most-common-parts baseline. It stays deterministic unless you pass `--mode hybrid`.
+- `requirements.txt` lists FastAPI, Uvicorn, Pydantic v2, scikit-learn, pytest, httpx, openai, and python-dotenv.
 
 ## Setup
 
@@ -44,6 +45,8 @@ python eval/backtest.py
 ```
 
 The service listens on http://localhost:8000.
+
+Copy `.env.example` to `.env` for hybrid mode. Set `LLM_BASE_URL`, `LLM_API_KEY`, and `LLM_MODEL` there. `PREDICTOR_MODE=deterministic` skips the model. Do not commit `.env`.
 
 The generator uses random seed 42. The same seed and the same calendar day reproduce `data/jobs.csv`. The committed file matches 15 December 2026. Running the script on a later day rewrites the date column and leaves the other columns unchanged.
 
@@ -79,7 +82,7 @@ A predict response has:
 
 A health response has `status` and `jobs_loaded`.
 
-Confidences are sorted from high to low, ties break on part number, and the carry list stops at three parts. A reason cites a matched error code or a count of similar past jobs. If the model family is unknown, the explanation says the result fell back to appliance-level data. When the top confidence is below 0.40, `low_confidence` is true, the explanation asks the dispatcher to call the customer before the truck rolls, and the technician page shows a navy warning. The page itself is Sears navy and white. The wording stays in plain English.
+Confidences are sorted from high to low, ties break on part number, and the carry list stops at three parts. A reason cites a matched error code or a count of similar past jobs. If the model family is unknown, the explanation says the result fell back to appliance-level data. When the top confidence is below 0.40, `low_confidence` is true, the explanation asks the dispatcher to call the customer before the truck rolls, and the page shows that note on a `#005B99` badge. The wording stays in plain English.
 
 ## Keeping this file current
 
@@ -87,6 +90,7 @@ Update this README in the same commit that changes behavior, commands, data, or 
 
 ## Recent changes
 
+- README status, layout, and setup now match the hybrid ranker and the phone page.
 - Hybrid ranking asks the model to choose from the full appliance catalogue. Any failure keeps the deterministic carry list.
 - Dark mode is a charcoal page with separate cards. Sears blue #005B99 stays the banner, buttons, and bars.
 - Symptom text now expands more technician shorthand, including fridg, lkg, and nh. Held-out hit@3 stayed 96.0%. hit@1 moved from 80.5% to 80.8%.
