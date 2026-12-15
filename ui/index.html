@@ -20,16 +20,16 @@
       color-scheme: light;
       --bg: #f4f7fb;
       --panel: #ffffff;
-      --ink: #10203f;
-      --ink-soft: #4a5d7a;
-      --line: #c5d0e0;
-      --line-strong: #d9e2ee;
-      --navy: #00205b;
+      --ink: #1c1c1c;
+      --ink-soft: #4d4d4d;
+      --line: #d5dbe3;
+      --line-strong: #e6ebf1;
+      --navy: #0948bb;
       --on-navy: #ffffff;
       --field: #ffffff;
-      --danger: #8c1d18;
-      --note-bg: #e8eef8;
-      --note-ink: #00205b;
+      --danger: #b7231d;
+      --note-bg: #eef3fb;
+      --note-ink: #0948bb;
       --part: #f7f9fc;
       --chip: #e6eef8;
       --banner-sub: #d6e2f5;
@@ -37,20 +37,20 @@
 
     html[data-theme="dark"] {
       color-scheme: dark;
-      --bg: #00102a;
-      --panel: #00205b;
+      --bg: #0a3a96;
+      --panel: #1250c4;
       --ink: #ffffff;
-      --ink-soft: #c5d4ea;
-      --line: #3a5680;
-      --line-strong: #2c4a72;
+      --ink-soft: #e6eef8;
+      --line: #3d74d6;
+      --line-strong: #2f66c4;
       --navy: #ffffff;
-      --on-navy: #00205b;
-      --field: #001a40;
+      --on-navy: #0948bb;
+      --field: #0c429e;
       --danger: #ffb4a8;
-      --note-bg: #001a40;
+      --note-bg: #0c429e;
       --note-ink: #ffffff;
-      --part: #00183a;
-      --chip: #1a3d6e;
+      --part: #0e46a8;
+      --chip: #2a62c8;
       --banner-sub: #c5d4ea;
     }
 
@@ -66,6 +66,7 @@
       background: var(--bg);
       color: var(--ink);
       font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      font-weight: 400;
       line-height: 1.45;
     }
 
@@ -75,7 +76,7 @@
       top: 0;
       background: var(--navy);
       color: var(--on-navy);
-      font-weight: 800;
+      font-weight: 500;
       padding: 0.5rem 0.8rem;
       z-index: 2;
     }
@@ -92,7 +93,7 @@
     }
 
     .banner {
-      background: #00205b;
+      background: #0948bb;
       color: #ffffff;
       margin-bottom: 1rem;
     }
@@ -110,7 +111,7 @@
 
     .banner .mark {
       background: #ffffff;
-      color: #00205b;
+      color: #0948bb;
     }
 
     .theme-switch {
@@ -128,13 +129,13 @@
       border-radius: 999px;
       padding: 0.28rem 0.7rem;
       font-size: 0.8rem;
-      font-weight: 600;
+      font-weight: 500;
       cursor: pointer;
     }
 
     .theme-switch button[aria-pressed="true"] {
       background: #ffffff;
-      color: #00205b;
+      color: #0948bb;
     }
 
     .lockup {
@@ -153,7 +154,7 @@
       border-radius: 0.7rem;
       background: var(--navy);
       color: var(--on-navy);
-      font-weight: 800;
+      font-weight: 500;
       letter-spacing: -0.04em;
     }
 
@@ -184,12 +185,12 @@
       padding: 0.85rem 1rem 0.9rem;
     }
 
+    h1, h2, h3 { font-weight: 500; }
+
     .section-title {
       margin: 0 0 0.6rem;
-      font-size: 1.05rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--navy);
+      font-size: 1rem;
+      color: var(--ink);
     }
 
     .grid-2 {
@@ -204,12 +205,12 @@
 
     label {
       display: block;
-      font-weight: 700;
+      font-weight: 500;
       margin-bottom: 0.35rem;
     }
 
     .opt {
-      font-weight: 600;
+      font-weight: 500;
       color: var(--ink-soft);
     }
 
@@ -282,12 +283,12 @@
       color: var(--on-navy);
       border: 2px solid var(--navy);
       border-radius: 12px;
-      font-weight: 800;
+      font-weight: 500;
       padding: 0.68rem 1rem;
       cursor: pointer;
     }
 
-    .primary:hover { background: #003080; }
+    .primary:hover { background: #0b56d0; }
 
     .primary:disabled {
       cursor: wait;
@@ -302,7 +303,7 @@
 
     .examples-label {
       margin: 0 0 0.4rem;
-      font-weight: 800;
+      font-weight: 500;
     }
 
     .example-list {
@@ -329,7 +330,7 @@
       background: var(--note-bg);
     }
 
-    .ex-title { font-weight: 800; }
+    .ex-title { font-weight: 500; }
 
     .ex-detail { color: var(--ink-soft); }
 
@@ -343,22 +344,21 @@
 
     .carry-title {
       margin: 0;
-      font-size: 1.2rem;
-      letter-spacing: 0.06em;
-      font-weight: 800;
+      font-size: 1.15rem;
+      font-weight: 500;
     }
 
     .carry-count {
       margin: 0;
       color: var(--ink-soft);
-      font-weight: 700;
+      font-weight: 500;
       white-space: nowrap;
     }
 
     .status-title {
       margin: 0;
       font-size: 1.1rem;
-      font-weight: 800;
+      font-weight: 500;
     }
 
     .status-copy {
@@ -415,7 +415,7 @@
       place-items: center;
       background: var(--chip);
       color: var(--ink);
-      font-weight: 800;
+      font-weight: 500;
     }
 
     .part:first-child .rank {
@@ -426,7 +426,7 @@
     .part-name {
       margin: 0;
       font-size: 1.05rem;
-      font-weight: 800;
+      font-weight: 500;
       overflow-wrap: anywhere;
     }
 
@@ -441,7 +441,7 @@
     .pct {
       margin: 0;
       font-size: 1.15rem;
-      font-weight: 800;
+      font-weight: 500;
       font-variant-numeric: tabular-nums;
       color: var(--navy);
       white-space: nowrap;
@@ -485,7 +485,7 @@
     .jobs {
       margin: 0.45rem 0 0;
       font-size: 1rem;
-      font-weight: 800;
+      font-weight: 500;
     }
 
     .family-note {
@@ -503,7 +503,7 @@
       padding: 0.45rem 0.8rem;
       background: var(--navy);
       color: var(--on-navy);
-      font-weight: 800;
+      font-weight: 500;
       border-radius: 999px;
     }
 
@@ -514,7 +514,7 @@
       border: 2px solid var(--danger);
       border-radius: 12px;
       color: var(--danger);
-      font-weight: 700;
+      font-weight: 500;
     }
 
     @media (max-width: 900px) {
@@ -605,7 +605,7 @@
 
       <section class="panel" id="results-panel" aria-labelledby="carry-heading">
         <div class="carry-head">
-          <h2 id="carry-heading" class="carry-title">CARRY LIST</h2>
+          <h2 id="carry-heading" class="carry-title">Carry list</h2>
           <p id="carry-count" class="carry-count"></p>
         </div>
         <div id="results-body" aria-live="polite"></div>
