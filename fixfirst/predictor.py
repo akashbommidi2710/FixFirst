@@ -21,7 +21,13 @@ import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-from fixfirst.catalog import APPLIANCES, Fault, Part, fault_for_error_code, faults_for_appliance
+from fixfirst.catalog import (
+    APPLIANCES,
+    ErrorCodeMatch,
+    Part,
+    faults_for_appliance,
+    resolve_error_code,
+)
 from fixfirst.schemas import PartPrediction, PredictResponse
 from fixfirst.text import normalise_symptom
 
@@ -135,7 +141,9 @@ def predict(
     index = load_index()
     family = model_family(model_number)
     family_matched = family in index.families_for_appliance.get(appliance_key, frozenset())
-    error_weights, code, fault_name = _error_signal(error_code, appliance_key)
+    error_weights, match = _error_signal(error_code, brand, appliance_key)
+    code = match.code if match is not None else None
+    fault_name = match.fault.fault_id.replace("_", " ") if match is not None else None
     neighbours = _similar_jobs(
         index,
         appliance_key,
@@ -150,6 +158,8 @@ def predict(
         prior=index.prior.get(appliance_key, {}),
         code=code,
         fault_name=fault_name,
+        match_source=match.source if match is not None else None,
+        brand_label=match.brand if match is not None and match.brand else brand.strip(),
         top_k=max(0, top_k),
     )
     explanation = _explanation(
@@ -160,6 +170,8 @@ def predict(
         neighbour_count=neighbours.count,
         code=code,
         fault_name=fault_name,
+        match_source=match.source if match is not None else None,
+        brand_label=match.brand if match is not None and match.brand else brand.strip(),
         submitted_code=(error_code or "").strip(),
         parts=ranked,
     )
@@ -242,21 +254,22 @@ def _candidates(appliance: str) -> tuple[Part, ...]:
 
 def _error_signal(
     error_code: str | None,
+    brand: str,
     appliance: str,
-) -> tuple[dict[str, float], str | None, str | None]:
-    """Return part weights, the display code, and a plain-English fault name.
+) -> tuple[dict[str, float], ErrorCodeMatch | None]:
+    """Return part weights and the code match, brand-specific first.
 
     Unknown codes, blank codes, and codes that belong to another appliance
     contribute no weight.
     """
     submitted = (error_code or "").strip()
     if not submitted:
-        return {}, None, None
-    fault: Fault | None = fault_for_error_code(submitted)
-    if fault is None or fault.appliance != appliance:
-        return {}, None, None
-    weights = {item.part.part_number: item.weight for item in fault.parts}
-    return weights, submitted.upper(), fault.fault_id.replace("_", " ")
+        return {}, None
+    match = resolve_error_code(submitted, brand, appliance)
+    if match is None:
+        return {}, None
+    weights = {item.part.part_number: item.weight for item in match.fault.parts}
+    return weights, match
 
 
 def _similar_jobs(
@@ -310,6 +323,8 @@ def _rank_parts(
     prior: dict[str, float],
     code: str | None,
     fault_name: str | None,
+    match_source: str | None,
+    brand_label: str,
     top_k: int,
 ) -> list[PartPrediction]:
     """Mix the three signals and return the strongest parts."""
@@ -340,6 +355,8 @@ def _rank_parts(
                 part,
                 code=code,
                 fault_name=fault_name,
+                match_source=match_source,
+                brand_label=brand_label,
                 on_fault=part.part_number in error_weights,
                 used_in=used_in,
                 neighbour_count=neighbours.count,
@@ -350,23 +367,30 @@ def _rank_parts(
     ]
 
 
+def _code_clause(brand_label: str, code: str, fault_name: str, match_source: str | None) -> str:
+    """Name the brand when the brand map matched, otherwise the generic map."""
+    if match_source == "brand" and brand_label:
+        return f"{brand_label} code {code} points to {fault_name}"
+    return f"Generic code {code} points to {fault_name}"
+
+
 def _reason(
     part: Part,
     *,
     code: str | None,
     fault_name: str | None,
+    match_source: str | None,
+    brand_label: str,
     on_fault: bool,
     used_in: int,
     neighbour_count: int,
 ) -> str:
     """Cite the error code or the similar-job count, then any safety note."""
     if code and fault_name and on_fault and neighbour_count:
-        text = (
-            f"Error code {code} points to {fault_name}; "
-            f"used in {used_in} of {neighbour_count} similar past jobs."
-        )
+        clause = _code_clause(brand_label, code, fault_name, match_source)
+        text = f"{clause}; used in {used_in} of {neighbour_count} similar past jobs."
     elif code and fault_name and on_fault:
-        text = f"Error code {code} points to {fault_name}."
+        text = f"{_code_clause(brand_label, code, fault_name, match_source)}."
     elif neighbour_count:
         text = f"Used in {used_in} of {neighbour_count} similar past jobs."
     else:
@@ -387,6 +411,8 @@ def _explanation(
     neighbour_count: int,
     code: str | None,
     fault_name: str | None,
+    match_source: str | None,
+    brand_label: str,
     submitted_code: str,
     parts: list[PartPrediction],
 ) -> str:
@@ -415,7 +441,7 @@ def _explanation(
         compared = " There were no similar past jobs for this appliance."
 
     if code and fault_name:
-        evidence = f" Error code {code} points to {fault_name}."
+        evidence = f" {_code_clause(brand_label, code, fault_name, match_source)}."
     elif submitted_code:
         evidence = (
             f" Error code {submitted_code.upper()} is not one this {appliance} uses, "

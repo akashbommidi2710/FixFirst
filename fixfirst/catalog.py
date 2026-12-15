@@ -6,7 +6,7 @@ Sears or manufacturer part.
 
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Mapping
+from typing import Literal, Mapping
 
 APPLIANCES: tuple[str, ...] = (
     "refrigerator",
@@ -573,6 +573,92 @@ _check_anchors(_BY_KEY)
 ERROR_CODE_TO_FAULT: Mapping[str, tuple[str, str]] = MappingProxyType(_BY_CODE)
 PARTS: Mapping[str, Part] = MappingProxyType(_BY_PART)
 
+# Brand, appliance, panel code, fault id. These are synthetic brand codes.
+# The generic map stays the fallback. Whirlpool ER-FF names the same defrost
+# fault as the generic code, so a Whirlpool panel prefers the brand entry.
+_BRAND_CODE_ROWS: tuple[tuple[str, str, str, str], ...] = (
+    ("Samsung", "refrigerator", "22E", "defrost_failure"),
+    ("Samsung", "refrigerator", "83C", "compressor_failure"),
+    ("Samsung", "washer", "5C", "drain_failure"),
+    ("Samsung", "washer", "DC", "lid_lock_failure"),
+    ("Samsung", "dryer", "HC", "thermal_fuse_open"),
+    ("Samsung", "dryer", "GA", "gas_valve_failure"),
+    ("Samsung", "dishwasher", "6E", "wash_pump_failure"),
+    ("Samsung", "dishwasher", "OC", "drain_failure"),
+    ("Samsung", "range", "E1", "igniter_failure"),
+    ("Samsung", "range", "E2", "bake_element_failure"),
+    ("LG", "refrigerator", "FF", "defrost_failure"),
+    ("LG", "refrigerator", "CF", "compressor_failure"),
+    ("LG", "washer", "OE", "drain_failure"),
+    ("LG", "washer", "DE", "lid_lock_failure"),
+    ("LG", "dryer", "TE", "thermal_fuse_open"),
+    ("LG", "dryer", "GF", "gas_valve_failure"),
+    ("LG", "dishwasher", "AE", "wash_pump_failure"),
+    ("LG", "dishwasher", "LE", "drain_failure"),
+    ("LG", "range", "FG", "igniter_failure"),
+    ("LG", "range", "BE", "bake_element_failure"),
+    ("Whirlpool", "refrigerator", "F32", "defrost_failure"),
+    ("Whirlpool", "refrigerator", "F41", "compressor_failure"),
+    ("Whirlpool", "refrigerator", "ER-FF", "defrost_failure"),
+    ("Whirlpool", "washer", "F21", "drain_failure"),
+    ("Whirlpool", "washer", "F28", "lid_lock_failure"),
+    ("Whirlpool", "dryer", "F01", "thermal_fuse_open"),
+    ("Whirlpool", "dryer", "F02", "gas_valve_failure"),
+    ("Whirlpool", "dishwasher", "F14", "wash_pump_failure"),
+    ("Whirlpool", "dishwasher", "F15", "drain_failure"),
+    ("Whirlpool", "range", "F30", "igniter_failure"),
+    ("Whirlpool", "range", "F31", "bake_element_failure"),
+)
+
+_BRANDS_WITH_CODES: tuple[str, ...] = ("Samsung", "LG", "Whirlpool")
+MatchSource = Literal["brand", "generic"]
+
+
+@dataclass(frozen=True, slots=True)
+class ErrorCodeMatch:
+    """A panel code tied to a fault, and which map supplied the tie."""
+
+    fault: Fault
+    code: str
+    source: MatchSource
+    brand: str | None
+
+
+def _build_brand_index(
+    rows: tuple[tuple[str, str, str, str], ...],
+) -> dict[tuple[str, str], tuple[str, str]]:
+    """Index brand codes by (brand, code). Brand-specific entries must be unique."""
+    found: dict[tuple[str, str], tuple[str, str]] = {}
+    per_appliance: dict[tuple[str, str], int] = {}
+    for brand, appliance, code, fault_id in rows:
+        if brand not in _BRANDS_WITH_CODES:
+            raise ValueError(f"unexpected brand {brand}")
+        if appliance not in APPLIANCES:
+            raise ValueError(f"unknown appliance {appliance}")
+        normalized = code.strip().upper()
+        if not normalized:
+            raise ValueError(f"{brand} {appliance} has a blank error code")
+        key = (brand.casefold(), normalized)
+        if key in found:
+            raise ValueError(f"duplicate brand code {brand} {code}")
+        fault_key = (appliance, fault_id)
+        if fault_key not in _BY_KEY:
+            raise ValueError(f"unknown fault {appliance}/{fault_id}")
+        if _BY_KEY[fault_key].appliance != appliance:
+            raise ValueError(f"{code} does not belong to {appliance}")
+        found[key] = fault_key
+        per_appliance[(brand, appliance)] = per_appliance.get((brand, appliance), 0) + 1
+    for brand in _BRANDS_WITH_CODES:
+        for appliance in APPLIANCES:
+            count = per_appliance.get((brand, appliance), 0)
+            if count < 2:
+                raise ValueError(f"{brand} {appliance} has {count} brand codes, expected at least 2")
+    return found
+
+
+_BRAND_CODE_TO_FAULT = _build_brand_index(_BRAND_CODE_ROWS)
+BRAND_ERROR_CODES: tuple[tuple[str, str, str, str], ...] = _BRAND_CODE_ROWS
+
 
 def faults_for_appliance(appliance: str) -> tuple[Fault, ...]:
     """Return the faults for one appliance, in catalogue order."""
@@ -587,12 +673,37 @@ def fault_for_error_code(error_code: str) -> Fault | None:
     """Map a brand-agnostic error code to its fault.
 
     Matching ignores case and surrounding whitespace. The same code means the
-    same fault on every brand. Unknown codes return None.
+    same fault on every brand. Unknown codes return None. Brand-specific codes
+    are resolved by :func:`resolve_error_code`.
     """
     key = _BY_CODE.get(error_code.strip().upper())
     if key is None:
         return None
     return _BY_KEY[key]
+
+
+def resolve_error_code(error_code: str, brand: str, appliance: str) -> ErrorCodeMatch | None:
+    """Prefer a brand-specific code, then the generic catalogue code.
+
+    Matching ignores case and surrounding whitespace. A brand entry is used
+    only when its fault is for ``appliance``. Otherwise the generic map is
+    the fallback, and only when that fault is also for ``appliance``.
+    Unknown codes return None.
+    """
+    normalized = error_code.strip().upper()
+    if not normalized:
+        return None
+    appliance_key = appliance.strip().lower()
+    brand_key = _BRAND_CODE_TO_FAULT.get((brand.strip().casefold(), normalized))
+    if brand_key is not None and brand_key[0] == appliance_key:
+        canonical = next(
+            name for name in _BRANDS_WITH_CODES if name.casefold() == brand.strip().casefold()
+        )
+        return ErrorCodeMatch(_BY_KEY[brand_key], normalized, "brand", canonical)
+    generic_key = _BY_CODE.get(normalized)
+    if generic_key is not None and generic_key[0] == appliance_key:
+        return ErrorCodeMatch(_BY_KEY[generic_key], normalized, "generic", None)
+    return None
 
 
 def part_by_number(part_number: str) -> Part | None:
