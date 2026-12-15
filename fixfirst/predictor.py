@@ -7,9 +7,9 @@ Three signals are mixed for every catalogue part on the appliance:
 * appliance prior (0.15): how often the part was used on that appliance
 
 The TF-IDF index is built once, from ``data/jobs.csv``, with seed 42.
-Hybrid is the default: the top candidates are re-ranked by the server-side
-model, and any failure falls back to this score. Set ``PREDICTOR_MODE=deterministic``
-to skip the model.
+Hybrid is the default: the model chooses up to three parts from the full
+appliance catalogue. Any failure falls back to this score. Set
+``PREDICTOR_MODE=deterministic`` to skip the model.
 """
 
 from __future__ import annotations
@@ -41,7 +41,6 @@ _ERROR_WEIGHT = 0.40
 _SIMILAR_WEIGHT = 0.45
 _PRIOR_WEIGHT = 0.15
 _NEIGHBOURS = 50
-_CANDIDATE_LIMIT = 8
 _LLM_JOBS = 5
 _FAMILY_WEIGHT = 1.5
 _SEED = 42
@@ -247,15 +246,8 @@ def predict(
         appliance=appliance_key,
         symptom=symptom,
         submitted_code=submitted_code,
-        family=family,
         family_matched=family_matched,
-        code=code,
-        fault_name=fault_name,
-        match_source=match_source,
-        brand_label=brand_label,
         neighbours=neighbours,
-        error_weights=error_weights,
-        prior=prior,
         catalogue=catalogue,
         ranked=ranked,
         explanation=explanation,
@@ -269,53 +261,25 @@ def _hybrid_response(
     appliance: str,
     symptom: str,
     submitted_code: str,
-    family: str,
     family_matched: bool,
-    code: str | None,
-    fault_name: str | None,
-    match_source: str | None,
-    brand_label: str,
     neighbours: _Neighbours,
-    error_weights: dict[str, float],
-    prior: dict[str, float],
     catalogue: tuple[Part, ...],
     ranked: list[PartPrediction],
     explanation: str,
     limit: int,
 ) -> PredictResponse:
-    """Re-rank the top candidates, or return the deterministic list with a note."""
-    from fixfirst.llm_ranker import CandidatePart, SimilarJob, rerank, with_safety_notes
+    """Let the model choose from the appliance catalogue, or keep the search list."""
+    from fixfirst.llm_ranker import CandidatePart, rerank, with_safety_notes
 
-    pool = _rank_parts(
-        catalogue,
-        error_weights=error_weights,
-        neighbours=neighbours,
-        prior=prior,
-        code=code,
-        fault_name=fault_name,
-        match_source=match_source,
-        brand_label=brand_label,
-        top_k=_CANDIDATE_LIMIT,
-    )
     by_number = {part.part_number: part for part in catalogue}
     candidates = [
         CandidatePart(
-            part_number=item.part_number,
-            part_name=item.part_name,
-            sealed_system=by_number[item.part_number].sealed_system,
-            gas=by_number[item.part_number].gas,
+            part_number=part.part_number,
+            part_name=part.part_name,
+            sealed_system=part.sealed_system,
+            gas=part.gas,
         )
-        for item in pool
-        if item.part_number in by_number
-    ]
-    similar_jobs = [
-        SimilarJob(
-            brand=job.brand,
-            symptom=job.symptom,
-            error_code=job.error_code,
-            parts_used=job.parts,
-        )
-        for job in neighbours.top_jobs
+        for part in catalogue
     ]
     chosen = rerank(
         symptom=symptom,
@@ -323,7 +287,7 @@ def _hybrid_response(
         appliance=appliance,
         error_code=submitted_code or None,
         candidates=candidates,
-        similar_jobs=similar_jobs,
+        similar_jobs=[],
     )
     if not chosen:
         return _finish(
@@ -355,16 +319,9 @@ def _hybrid_response(
             model_family_matched=family_matched,
             predictor_mode="hybrid",
         )
-    hybrid_explanation = _explanation(
+    hybrid_explanation = _model_explanation(
         brand=brand,
         appliance=appliance,
-        family=family,
-        family_matched=family_matched,
-        neighbour_count=neighbours.count,
-        code=code,
-        fault_name=fault_name,
-        match_source=match_source,
-        brand_label=brand_label,
         submitted_code=submitted_code,
         parts=parts,
     )
@@ -609,6 +566,32 @@ def _reason(
     if part.gas:
         text = f"{text} {_GAS_NOTE}"
     return text
+
+
+def _model_explanation(
+    *,
+    brand: str,
+    appliance: str,
+    submitted_code: str,
+    parts: list[PartPrediction],
+) -> str:
+    """Explain a carry list the model chose from the appliance catalogue."""
+    label = f"{brand} {appliance}".strip() if brand else appliance
+    names = _join_names([part.part_name for part in parts])
+    if names:
+        lead = f"Carry {names} for this {label}."
+    else:
+        lead = f"No parts stood out for this {label}."
+    if submitted_code:
+        detail = (
+            f" The model chose these from the {appliance} catalogue "
+            f"for this symptom and error code {submitted_code.upper()}."
+        )
+    else:
+        detail = (
+            f" The model chose these from the {appliance} catalogue for this symptom."
+        )
+    return f"{lead}{detail}"
 
 
 def _explanation(

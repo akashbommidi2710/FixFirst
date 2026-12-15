@@ -103,6 +103,9 @@ def rerank(
 ) -> list[RankedPart] | None:
     """Ask the model for up to three parts from ``candidates``.
 
+    The request omits ``temperature`` and sends ``max_completion_tokens``.
+    The configured model rejects ``temperature=0`` and ``max_tokens``.
+
     Returns ``None`` when the call cannot be used: missing configuration,
     timeout, transport error, or JSON that does not match the schema. An
     empty selection after unknown part numbers are removed is also ``None``.
@@ -120,8 +123,7 @@ def rerank(
         )
         completion = client.chat.completions.create(
             model=settings.model,
-            temperature=0,
-            max_tokens=600,
+            max_completion_tokens=600,
             timeout=_TIMEOUT_SECONDS,
             response_format={"type": "json_object"},
             messages=_messages(
@@ -161,7 +163,7 @@ def _messages(
     similar_jobs: list[SimilarJob],
 ) -> list[dict[str, str]]:
     """Build the chat messages. The key is never included."""
-    payload = {
+    payload: dict[str, object] = {
         "brand": brand,
         "appliance": appliance,
         "symptom": symptom,
@@ -175,7 +177,9 @@ def _messages(
             }
             for part in candidates
         ],
-        "similar_jobs": [
+    }
+    if similar_jobs:
+        payload["similar_jobs"] = [
             {
                 "brand": job.brand,
                 "symptom": job.symptom,
@@ -183,13 +187,13 @@ def _messages(
                 "parts_used": list(job.parts_used),
             }
             for job in similar_jobs
-        ],
-    }
+        ]
     system = (
-        "You re-rank appliance parts for a technician. "
+        "You choose appliance parts for a technician. "
         "Choose at most 3 parts and only part_number values from candidates. "
+        "Judge from the symptom, brand, appliance, and error code. "
         "Each confidence is a number from 0 to 1. "
-        "Each reason is one sentence and must cite either the error code or a count of similar past jobs. "
+        "Each reason is one sentence a technician can use. "
         'Return strict JSON: {"parts": [{"part_number": "MOCK-...", "confidence": 0.5, "reason": "..."}]}.'
     )
     return [
