@@ -98,6 +98,7 @@ def rerank(
     brand: str,
     appliance: str,
     error_code: str | None,
+    model_number: str,
     candidates: list[CandidatePart],
     similar_jobs: list[SimilarJob],
 ) -> list[RankedPart] | None:
@@ -130,6 +131,7 @@ def rerank(
                 symptom=symptom,
                 brand=brand,
                 appliance=appliance,
+                model_number=model_number,
                 error_code=error_code,
                 candidates=candidates,
                 similar_jobs=similar_jobs,
@@ -158,6 +160,7 @@ def _messages(
     symptom: str,
     brand: str,
     appliance: str,
+    model_number: str,
     error_code: str | None,
     candidates: list[CandidatePart],
     similar_jobs: list[SimilarJob],
@@ -166,6 +169,7 @@ def _messages(
     payload: dict[str, object] = {
         "brand": brand,
         "appliance": appliance,
+        "model_number": model_number,
         "symptom": symptom,
         "error_code": error_code or "",
         "candidates": [
@@ -191,10 +195,13 @@ def _messages(
     system = (
         "You choose appliance parts for a technician. "
         "Choose at most 3 parts and only part_number values from candidates. "
-        "Judge from the symptom, brand, appliance, and error code. "
-        "Each confidence is a number from 0 to 1. "
+        "Judge from the symptom, brand, appliance, model number, and error code. "
+        "confidence is how sure you are the part belongs on the truck, from 0 to 1. "
+        "Use 0.85 or higher when the symptom and error code clearly indicate that part. "
+        "Use 0.55 to 0.75 for a plausible extra part. "
+        "Use below 0.4 only when the complaint is too vague to tell. "
         "Each reason is one sentence a technician can use. "
-        'Return strict JSON: {"parts": [{"part_number": "MOCK-...", "confidence": 0.5, "reason": "..."}]}.'
+        'Return strict JSON: {"parts": [{"part_number": "MOCK-...", "confidence": 0.9, "reason": "..."}]}.'
     )
     return [
         {"role": "system", "content": system},

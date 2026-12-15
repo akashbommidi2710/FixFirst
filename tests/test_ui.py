@@ -11,7 +11,6 @@ def test_page_uses_sears_navy_and_white() -> None:
     """Light mode keeps the navy banner and white panels."""
     html = PAGE.read_text(encoding="utf-8")
     assert "--navy: #005b99" in html
-    assert "--bg: #0e1520" in html
     assert "font-weight: 800" not in html
     assert "font-weight: 700" not in html
     assert "--on-navy: #ffffff" in html
@@ -31,3 +30,11 @@ def test_page_has_a_light_and_dark_toggle() -> None:
     assert "fixfirst-theme" in html
     assert "data-theme" in html
     assert "low-confidence" in html
+    assert "--bg: #0e1520" in html
+    assert "--panel: #172433" in html
+    assert "--bg: #003d66" not in html
+    assert '<select id="model-number"' in html
+    assert '<select id="error-code"' in html
+    assert "WRX735SDHZ" in html
+    assert "22E" in html
+    assert "Select brand and appliance first" in html

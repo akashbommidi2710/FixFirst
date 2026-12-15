@@ -6,7 +6,7 @@ All of the history is synthetic. Every part number is invented and starts with `
 
 ## Status
 
-The default is hybrid. The model sees every catalogue part for that appliance and chooses at most three, using the symptom, brand, appliance, and error code. It is not shown past jobs. If the call fails, the response keeps the deterministic list and says the re-ranker was unavailable. That fallback mixes the error code (0.40), similar past jobs (0.45), and how often each part is used (0.15). Samsung, LG, and Whirlpool panel codes win over the generic catalogue on that path. When the top part is below 0.40, `low_confidence` is true and the page shows the note on a `#005B99` badge. The published backtest is the deterministic scorer: 80.8% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix on the latest 20% of the history.
+The default is hybrid. The model sees every catalogue part for that appliance and chooses at most three, using the symptom, brand, appliance, model number, and error code. It is not shown past jobs. A clear symptom and error code should score 0.85 or higher. A plausible extra part sits around 0.55 to 0.75. Below 0.40 means the complaint is too vague. If the call fails, the response keeps the deterministic list and says the re-ranker was unavailable. That fallback mixes the error code (0.40), similar past jobs (0.45), and how often each part is used (0.15). Samsung, LG, and Whirlpool panel codes win over the generic catalogue on that path. When the top part is below 0.40, `low_confidence` is true and the page shows the note on a `#005B99` badge. The published backtest is the deterministic scorer: 80.8% hit@1, 96.0% hit@3, and 94.5% simulated first-time-fix on the latest 20% of the history.
 
 | Piece | Where it stands |
 | --- | --- |
@@ -25,7 +25,7 @@ The default is hybrid. The model sees every catalogue part for that appliance an
 - `fixfirst/llm_ranker.py` is the only place that calls the model.
 - `fixfirst/text.py` normalises symptom text before matching.
 - `fixfirst/api.py` serves `/predict`, `/health`, and the technician page.
-- `ui/index.html` is the phone-first technician page. Light mode is white with Sears blue `#005B99`. Dark mode is charcoal, and the same blue stays on the banner, buttons, and bars.
+- `ui/index.html` is the phone-first technician page. Model numbers and error codes are dropdowns for the chosen brand and appliance, with a type-your-own option. Light mode is white with Sears blue `#005B99`. Dark mode is charcoal, and the same blue stays on the banner, buttons, and bars.
 - `data/generate_mock.py` writes the job history.
 - `data/jobs.csv` is the committed history of 2,000 jobs.
 - `tests/` covers scoring, the model client, brand codes, the low-confidence flag, text, the page, and the backtest.
@@ -96,6 +96,7 @@ Update this README in the same commit that changes behavior, commands, data, or 
 
 ## Recent changes
 
+- The page lists known model numbers and error codes for the chosen brand and appliance. The model also receives the model number, and a clear match should score 0.85 or higher.
 - README now matches the hybrid ranker: the model chooses from the full catalogue and is not shown past jobs. The deterministic mix is the fallback, and the published backtest is that fallback.
 - README status, layout, and setup now match the hybrid ranker and the phone page.
 - Hybrid ranking asks the model to choose from the full appliance catalogue. Any failure keeps the deterministic carry list.

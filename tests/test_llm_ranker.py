@@ -85,6 +85,7 @@ def test_rerank_request_uses_completion_token_limit(monkeypatch: pytest.MonkeyPa
         brand="Kenmore",
         appliance="refrigerator",
         error_code="ER-FF",
+        model_number="KM-RF-2041",
         candidates=[
             CandidatePart("MOCK-RF-1001", "Defrost thermostat", False, False),
         ],
@@ -129,6 +130,8 @@ def test_hybrid_sends_the_whole_appliance_catalogue(
     assert sent == expected
     assert len(expected) > 8
     assert "similar_jobs" not in payload
+    assert payload["model_number"] == "KM-RF-1001"
+    assert "0.85 or higher" in str(messages[0]["content"])
     assert "deterministic carry list" in response.explanation
 
 
